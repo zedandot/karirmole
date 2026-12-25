@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>KARIR MOLE: Simulasi Karir Pro Player MLBB Indonesia</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' fill='%2313151c'/%3E%3Crect x='1' y='1' width='14' height='14' fill='none' stroke='%23f0c438' stroke-width='1'/%3E%3Crect x='3' y='4' width='2' height='8' fill='%23f0c438'/%3E%3Crect x='5' y='7' width='1' height='2' fill='%23f0c438'/%3E%3Crect x='6' y='5' width='2' height='2' fill='%23f0c438'/%3E%3Crect x='6' y='9' width='2' height='3' fill='%23f0c438'/%3E%3Crect x='9' y='4' width='2' height='8' fill='%23f4f1ea'/%3E%3Crect x='11' y='6' width='1' height='2' fill='%23f4f1ea'/%3E%3Crect x='12' y='4' width='2' height='8' fill='%23f4f1ea'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Pixelify+Sans:wght@400;500;600;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <canvas id="stage3d" aria-label="Tampilan 3D arena dan lingkungan karir"></canvas>
+
+  <!-- WEBGL LOADING STATE -->
+  <div id="boot-loading" class="boot-overlay" role="status" aria-busy="true" aria-live="polite">
+    <div class="boot-box">
+      <div class="monogram" aria-hidden="true">KM</div>
+      <p class="boot-title">Memuat panggung 3D KARIR MOLE...</p>
+      <div class="boot-bar" aria-hidden="true"><i></i></div>
+    </div>
+  </div>
+
+  <!-- WEBGL ERROR FALLBACK -->
+  <div id="boot-error" class="boot-overlay hidden" role="alert">
+    <div class="boot-box boot-box-error">
+      <div class="monogram" aria-hidden="true">KM</div>
+      <h2 class="boot-heading">Tampilan 3D tidak tersedia di browser ini</h2>
+      <p id="boot-error-msg" class="muted">WebGL gagal diinisialisasi. Kamu tetap bisa menjalankan simulasi teks karir tanpa tampilan 3D.</p>
+      <button id="btn-fallback-continue" class="btn btn-accent" type="button">Lanjut Mode Teks</button>
+    </div>
+  </div>
+
+  <!-- TITLE SCREEN (Full-Bleed Pixel Diorama + Left Pixel Stamp Logo & Borderless Cursor Menu) -->
+  <section id="screen-title" class="screen screen-title" aria-label="Menu utama">
+    <div class="title-scrim" aria-hidden="true"></div>
+    <div class="title-column">
+      <header class="title-logo-stamp">
+        <svg class="stamp-bracket stamp-tl" viewBox="0 0 28 28" width="28" height="28" shape-rendering="crispEdges" aria-hidden="true">
+          <rect x="0" y="0" width="28" height="4" fill="#f4f1ea"/>
+          <rect x="0" y="4" width="4" height="24" fill="#f4f1ea"/>
+          <rect x="6" y="0" width="4" height="2" fill="#13151c"/>
+          <rect x="14" y="0" width="4" height="2" fill="#13151c"/>
+          <rect x="22" y="0" width="4" height="2" fill="#13151c"/>
+          <rect x="0" y="8" width="2" height="4" fill="#13151c"/>
+          <rect x="0" y="16" width="2" height="4" fill="#13151c"/>
+        </svg>
+        <div class="stamp-kicker">
+          <svg viewBox="0 0 12 10" width="14" height="12" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="1" y="7" width="10" height="2" fill="#f0c438"/>
+            <rect x="1" y="3" width="2" height="4" fill="#f0c438"/>
+            <rect x="5" y="1" width="2" height="6" fill="#f0c438"/>
+            <rect x="9" y="3" width="2" height="4" fill="#f0c438"/>
+            <rect x="3" y="5" width="2" height="2" fill="#f0c438"/>
+            <rect x="7" y="5" width="2" height="2" fill="#f0c438"/>
+          </svg>
+          <span>MLBB PRO RPG 26/27</span>
+        </div>
+        <h1 class="game-logo">
+          <span class="logo-line">KARIR</span>
+          <span class="logo-line logo-accent">MOLE</span>
+        </h1>
+        <p class="brand-tagline">Warkop -> MDL -> MPL XO Hall -> M8</p>
+        <svg class="stamp-bracket stamp-br" viewBox="0 0 28 28" width="28" height="28" shape-rendering="crispEdges" aria-hidden="true">
+          <rect x="0" y="24" width="28" height="4" fill="#f4f1ea"/>
+          <rect x="24" y="0" width="4" height="24" fill="#f4f1ea"/>
+          <rect x="2" y="26" width="4" height="2" fill="#13151c"/>
+          <rect x="10" y="26" width="4" height="2" fill="#13151c"/>
+          <rect x="18" y="26" width="4" height="2" fill="#13151c"/>
+          <rect x="26" y="4" width="2" height="4" fill="#13151c"/>
+          <rect x="26" y="12" width="2" height="4" fill="#13151c"/>
+        </svg>
+      </header>
+
+      <nav class="title-menu" aria-label="Pilihan menu utama">
+        <button id="btn-continue" class="title-menu-item" type="button">
+          <span class="menu-cursor" aria-hidden="true"></span>
+          <span class="menu-label">LANJUTKAN KARIR</span>
+          <span class="menu-sub">3 SLOT</span>
+        </button>
+        <button id="btn-new" class="title-menu-item is-cursor" type="button">
+          <span class="menu-cursor" aria-hidden="true"></span>
+          <span class="menu-label">MULAI BARU</span>
+        </button>
+        <button id="btn-title-db" class="title-menu-item" type="button">
+          <span class="menu-cursor" aria-hidden="true"></span>
+          <span class="menu-label">ROSTER S18</span>
+        </button>
+        <button id="btn-title-settings" class="title-menu-item" type="button">
+          <span class="menu-cursor" aria-hidden="true"></span>
+          <span class="menu-label">PENGATURAN</span>
+        </button>
+      </nav>
+    </div>
+
+    <footer class="channel-rail" aria-label="Kontrol pratinjau diorama piksel">
+      <div class="channel-group" role="group" aria-label="Pilih diorama piksel">
+        <span class="rail-label">LOKASI</span>
+        <button class="rail-btn active" data-preview="warkop" type="button">Warkop</button>
+        <button class="rail-btn" data-preview="gh" type="button">GH</button>
+        <button class="rail-btn" data-preview="stage" type="button">XO Hall</button>
+        <button class="rail-btn" data-preview="intl" type="button">M-Series</button>
+        <button class="rail-btn" data-preview="map" type="button">Map</button>
+      </div>
+      <span class="rail-sep" aria-hidden="true"></span>
+      <button id="btn-title-pause3d" class="rail-icon-btn" type="button" aria-pressed="false" aria-label="Jeda animasi diorama"></button>
+    </footer>
+  </section>
+
+  <!-- BIODATA & 3D CHARACTER CREATOR STUDIO -->
+  <section id="screen-create" class="screen screen-create hidden" aria-label="Registrasi dan desain karakter 3D">
+    <div id="studio-drag-zone" class="studio-stage" aria-label="Area putar karakter 3D 360 derajat">
+      <div class="studio-plate">
+        <span class="story-tag gold">HD-2D PIXEL STUDIO</span>
+        <strong id="studio-ign-plate">KAIRO | MID | #7</strong>
+        <span class="studio-hint">Seret untuk putar 4 arah</span>
+      </div>
+      <div class="studio-bar" role="group" aria-label="Kontrol pratinjau karakter HD-2D">
+        <button type="button" class="rail-btn" data-studio-yaw="0">Depan</button>
+        <button type="button" class="rail-btn" data-studio-yaw="1.57">Samping</button>
+        <button type="button" class="rail-btn" data-studio-yaw="3.14">Belakang</button>
+        <button type="button" class="rail-btn active" data-studio-pose="idle" aria-pressed="true">Idle</button>
+        <button type="button" class="rail-btn" data-studio-pose="walk" aria-pressed="false">Jalan</button>
+        <button type="button" class="rail-btn" data-studio-pose="celebrate" aria-pressed="false">Selebrasi</button>
+        <button id="btn-random-look" type="button" class="rail-btn">Acak Gaya</button>
+      </div>
+    </div>
+
+    <div class="create-dossier">
+      <div class="create-head">
+        <div>
+          <h2 class="section-heading">Registrasi & Desain Karakter</h2>
+          <p class="section-sub">Atur biodata roster serta rambut, baju, dan gaya karakter piksel kamu.</p>
+        </div>
+        <div class="create-head-actions">
+          <button id="btn-random-bio" class="btn btn-secondary" type="button">Acak Semua</button>
+          <button id="btn-cancel-create" class="btn btn-ghost" type="button">Batal</button>
+        </div>
+      </div>
+
+      <div class="create-tabs" role="tablist" aria-label="Langkah registrasi karakter">
+        <button id="tab-create-bio" class="rail-btn active" type="button" role="tab" aria-selected="true" aria-controls="panel-create-bio">1. Biodata Roster</button>
+        <button id="tab-create-look" class="rail-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-create-look">2. Desain Karakter</button>
+      </div>
+
+      <form id="create-form" class="create-form" novalidate>
+        <div id="panel-create-bio" class="create-panel" role="tabpanel" aria-labelledby="tab-create-bio">
+          <div class="field-row two-col">
+            <div class="field">
+              <label for="in-nama">1. Nama Asli</label>
+              <input id="in-nama" type="text" maxlength="28" placeholder="mis. Raka Pratama" required />
+            </div>
+            <div class="field">
+              <label for="in-ign">IGN (Nickname)</label>
+              <input id="in-ign" type="text" maxlength="16" placeholder="mis. Kairo" required />
+            </div>
+          </div>
+
+          <div class="field-row two-col">
+            <div class="field">
+              <label for="in-umur">2. Umur Awal (15 sampai 22)</label>
+              <input id="in-umur" type="number" min="15" max="22" value="17" required />
+            </div>
+            <div class="field">
+              <label for="in-kota">Asal Kota</label>
+              <select id="in-kota"></select>
+            </div>
+          </div>
+
+          <div class="field">
+            <span id="lbl-role" class="field-label">3. Role Utama</span>
+            <div id="role-picker" class="role-grid" role="radiogroup" aria-labelledby="lbl-role"></div>
+          </div>
+
+          <div class="field">
+            <div class="field-head">
+              <span id="lbl-hero" class="field-label">4. Pilih 3 Hero Signature</span>
+              <span id="hero-counter" class="status-tag">0/3</span>
+            </div>
+            <div id="hero-picker" class="hero-grid" role="group" aria-labelledby="lbl-hero"></div>
+          </div>
+
+          <div class="field">
+            <span id="lbl-bg" class="field-label">5. Latar Belakang Awal</span>
+            <div id="bg-picker" class="bg-list" role="radiogroup" aria-labelledby="lbl-bg"></div>
+          </div>
+
+          <div id="bg-preview" class="scout-card" aria-live="polite"></div>
+        </div>
+
+        <div id="panel-create-look" class="create-panel hidden" role="tabpanel" aria-labelledby="tab-create-look">
+          <div id="avatar-customizer"></div>
+        </div>
+
+        <div class="create-footer">
+          <div id="create-error" class="form-error hidden" role="alert"></div>
+          <button id="btn-start-career" class="btn btn-accent btn-lg" type="submit">Mulai Karir dari Warkop</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- GAMEPLAY HUD (Spacious Cozy Pixel RPG Corners: Left Player/Energy, Right Calendar/Menu) -->
+  <section id="screen-play" class="screen screen-play hidden" aria-label="Area permainan utama">
+    <div class="hud-upper">
+      <header id="hud-top" class="hud-cozy-row">
+        <!-- Top-Left: Compact Player Medallion + Energy Bar -->
+        <button id="btn-hud-profile" class="hud-player-pill" type="button" aria-label="Buka menu profil, stat dan gaya karakter">
+          <img id="hud-mini-portrait" class="hud-mini-portrait" alt="" aria-hidden="true" />
+          <div class="hud-player-meta">
+            <div class="hud-player-top">
+              <span id="hud-role" class="role-tag role-tag-sm">MID</span>
+              <strong id="hud-ign">IGN</strong>
+              <span id="hud-ovr" class="hud-ovr-pill">OVR 45</span>
+            </div>
+            <div id="hud-team" class="hud-team-line">Pemain Publik</div>
+            <div class="hud-energy-row" title="Energi Mingguan">
+              <span class="hud-en-lbl">EN</span>
+              <div class="hud-en-track"><i id="hud-en-bar"></i></div>
+              <span id="hud-energy" class="hud-en-num">90</span>
+            </div>
+          </div>
+        </button>
+
+        <!-- Top-Right: Cozy Calendar/Wallet Widget + Compact Menu Controls -->
+        <div class="hud-right-cluster">
+          <div class="hud-calendar-card" aria-label="Tanggal, waktu, lokasi, rank, dan saldo">
+            <div class="hud-cal-row">
+              <strong id="hud-date">4 Jan 2027 (M1)</strong>
+              <span class="hud-cal-badges">
+                <span id="hud-time-badge" class="hud-time-badge ts-2">SORE</span>
+                <span id="hud-zone-badge" class="hud-zone-badge">WARKOP</span>
+              </span>
+            </div>
+            <div class="hud-cal-row hud-cal-sub">
+              <span id="hud-money" class="hud-money-val">Rp 150 rb</span>
+              <span id="hud-rank" class="hud-rank-tag">Mythic</span>
+              <span id="hud-form" class="hud-form-val">Form +0</span>
+            </div>
+          </div>
+
+          <nav class="hud-nav" aria-label="Menu cepat karir">
+            <button id="btn-phone" class="nav-btn nav-btn-phone" type="button">HP</button>
+            <button id="btn-wardrobe" class="nav-btn nav-btn-accent" type="button">Menu</button>
+            <button id="btn-cam" class="nav-btn" type="button" aria-pressed="false">Kam</button>
+            <button id="btn-pause3d" class="nav-btn" type="button" aria-pressed="false">Jeda</button>
+          </nav>
+        </div>
+      </header>
+
+      <div id="news-bar" class="news-ticker" role="status" aria-live="polite">
+        <span class="live-tag">LIVE</span>
+        <span id="news-text" class="news-text">M8 World Championship Istanbul sedang berlangsung.</span>
+      </div>
+    </div>
+
+    <div id="caster-banner" class="caster-banner hidden" role="status" aria-live="assertive"></div>
+    <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+
+    <!-- 3D Diegetic World Hotspots (clickable objects in Warkop & Gaming House) -->
+    <div id="world-pins" class="world-pins hidden" aria-label="Objek interaktif di ruangan 3D"></div>
+
+    <!-- 3D RPG Explore Layer (NPC Barks, Proximity [E] Prompt, In-World Dialogue & Touch D-Pad) -->
+    <div id="rpg-layer" class="rpg-layer hidden" aria-label="Interaksi dunia RPG 3D">
+      <button id="rpg-e-prompt" class="world-pin rpg-e-prompt hidden" type="button"></button>
+      <div id="rpg-dialog" class="rpg-dialog hidden" role="dialog" aria-label="Interaksi lokasi dan NPC"></div>
+      <div id="rpg-hint-bar" class="rpg-hint-bar hidden">
+        <span class="story-tag gold">PIXEL RPG</span>
+        <span>[WASD / KLIK] JALAN</span>
+        <span>[E] INTERAKSI</span>
+        <span>[P] HP / OJOL</span>
+      </div>
+      <div id="rpg-dpad" class="rpg-dpad hidden" aria-label="Kontrol sentuh gerakan karakter">
+        <button type="button" class="dpad-btn dpad-up" data-dir="up" aria-label="Jalan maju">W</button>
+        <button type="button" class="dpad-btn dpad-left" data-dir="left" aria-label="Jalan kiri">A</button>
+        <button type="button" class="dpad-btn dpad-act" id="dpad-act" aria-label="Interaksi objek terdekat">E</button>
+        <button type="button" class="dpad-btn dpad-right" data-dir="right" aria-label="Jalan kanan">D</button>
+        <button type="button" class="dpad-btn dpad-down" data-dir="down" aria-label="Jalan mundur">S</button>
+      </div>
+    </div>
+
+    <!-- Live Playable Match Minigame Overlay (Lord Retribution / Mechanic Combo) -->
+    <div id="minigame-overlay" class="minigame-overlay hidden" role="region" aria-label="Mini-game pertandingan"></div>
+
+    <div class="hud-lower">
+      <main id="story-deck" class="story-deck rpg-frame" aria-live="polite">
+        <span class="dlg-corner tl" aria-hidden="true"></span>
+        <span class="dlg-corner tr" aria-hidden="true"></span>
+        <span class="dlg-corner bl" aria-hidden="true"></span>
+        <span class="dlg-corner br" aria-hidden="true"></span>
+
+        <div id="story-portrait-col" class="dlg-portrait-col">
+          <img id="story-portrait" class="dlg-portrait-img" alt="" aria-hidden="true" />
+          <div id="story-nameplate" class="dlg-nameplate">KAIRO</div>
+        </div>
+
+        <div class="dlg-content-col">
+          <div class="story-head">
+            <span id="story-tag" class="story-tag">PROLOG</span>
+            <span id="story-speaker" class="story-speaker hidden"></span>
+            <span id="story-thinking" class="story-thinking hidden" role="status">Memproses respons GM AI...</span>
+            <button id="btn-focus-3d" class="btn btn-ghost btn-compact hidden" type="button" aria-pressed="false">Jelajah</button>
+            <button id="btn-skip-text" class="btn btn-ghost btn-compact hidden" type="button">Lewati</button>
+          </div>
+          <h2 id="story-title" class="story-title">...</h2>
+          <div class="story-body-wrap">
+            <div id="story-body" class="story-body"></div>
+            <span id="story-next-arrow" class="dlg-next-arrow hidden" aria-hidden="true"></span>
+          </div>
+          <div id="story-choices" class="story-choices"></div>
+          <form id="custom-form" class="custom-form hidden">
+            <label for="custom-input" class="sr-only">Ketik aksi sendiri</label>
+            <input id="custom-input" type="text" maxlength="220" placeholder="Ketik aksi sendiri (mis. ajak coach diskusi, latihan retri, psywar)" autocomplete="off" />
+            <button id="custom-send" class="btn btn-secondary" type="submit">Kirim</button>
+            <span id="gm-mode-badge" class="mode-tag">Offline GM</span>
+          </form>
+        </div>
+      </main>
+
+      <aside id="netizen-panel" class="netizen-rail" aria-label="Komentar netizen MLBB">
+        <div class="netizen-head">
+          <span class="netizen-title">NETIZEN MLBB</span>
+          <button id="btn-toggle-feed" class="netizen-toggle" type="button" aria-expanded="true" aria-controls="netizen-list">Tutup</button>
+        </div>
+        <div id="netizen-list" class="netizen-list"></div>
+      </aside>
+    </div>
+
+    <div id="cam-banner" class="cam-banner hidden" role="region" aria-label="Kontrol mode kamera bebas">
+      <span>Mode Kamera Bebas: drag untuk putar, scroll untuk zoom.</span>
+      <div class="cam-banner-actions">
+        <button id="btn-toggle-hud" class="btn btn-secondary" type="button">Sembunyikan HUD</button>
+        <button id="btn-exit-cam" class="btn btn-accent" type="button">Kembali</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ENDING SCREEN -->
+  <section id="screen-ending" class="screen screen-ending hidden" aria-label="Ringkasan akhir karir">
+    <div class="ending-dossier">
+      <div class="section-label">HALL OF FAME</div>
+      <h2 id="end-title" class="ending-title">Legenda</h2>
+      <p id="end-text" class="end-text"></p>
+      <div id="end-summary" class="end-summary"></div>
+      <div id="end-trophies" class="end-trophies"></div>
+      <div class="ending-actions">
+        <button id="btn-end-new" class="btn btn-accent btn-lg" type="button">Mulai Karir Baru</button>
+        <button id="btn-end-title" class="btn btn-secondary btn-lg" type="button">Kembali ke Menu Utama</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODAL OVERLAY -->
+  <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 id="modal-title" class="modal-title">Modal</h2>
+        <button id="btn-modal-close" class="btn btn-ghost" type="button" aria-label="Tutup dialog">Tutup</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

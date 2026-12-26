@@ -11,6 +11,7 @@ export function renderPhoneModal(container, {
   initialApp = 'chat',
   onStateChanged,
   onTravel,
+  onResetPos,
   onShowCg,
   onClose,
 }) {
@@ -171,12 +172,21 @@ export function renderPhoneModal(container, {
         });
       });
     } else if (app === 'ojol') {
+      const legendNow = slot.id >= 2;
       body.innerHTML = `
-        <p class="modal-note">Pilih tujuan Fast Travel pakai Ojol GoMole / KRL. Pindah lokasi maju 1 slot waktu (${esc(slot.label)} -> berikutnya).</p>
+        <div class="ojol-top-row">
+          <p class="modal-note">Pilih tujuan Fast Travel Ojol GoMole / KRL. Pindah lokasi maju 1 slot waktu (${esc(slot.label)} -> berikutnya).</p>
+          <button type="button" class="btn btn-paper btn-compact" data-reset-pos="1">Reset Posisi Karakter</button>
+        </div>
         <div class="phone-ojol-grid">
           ${ZONES.map(z => {
             const unlocked = isZoneUnlocked(state, z.id);
             const here = state.zone === z.id;
+            const liveTip = z.id === 'warkop'
+              ? (legendNow ? 'LIVE: Bang Rian "KingRetri" sedang nongkrong sekarang!' : 'Jadwal NPC: Bang Rian "KingRetri" hadir saat Sore/Malam.')
+              : z.id === 'kosan' && slot.id === 3
+                ? 'LIVE: Prime Time Malam (+45% penonton Live Streaming)!'
+                : `${z.transport} | Ramai: ${z.bestTime}`;
             return `
               <div class="db-card ${here ? 'db-card-highlight' : ''}">
                 <div class="db-card-head">
@@ -184,7 +194,7 @@ export function renderPhoneModal(container, {
                   ${here ? '<span class="status-tag ok">DI SINI</span>' : (!unlocked ? '<span class="status-tag">TERKUNCI</span>' : `<span class="status-tag">${z.fare ? rupiah(z.fare) : 'GRATIS'}</span>`)}
                 </div>
                 <div class="db-meta">${esc(z.desc)}</div>
-                <div class="db-coach">${esc(z.transport)} | Ramai: ${esc(z.bestTime)}</div>
+                <div class="db-coach">${esc(liveTip)}</div>
                 <button type="button" class="btn ${(here || !unlocked) ? 'btn-wood-sub' : 'btn-accent'} btn-compact" data-travel="${z.id}" ${(!unlocked || here) ? 'disabled' : ''}>
                   ${here ? 'Lokasi Saat Ini' : (!unlocked ? 'Belum Terbuka' : `Berangkat (${z.fare ? rupiah(z.fare) : 'Gratis'})`)}
                 </button>
@@ -192,6 +202,11 @@ export function renderPhoneModal(container, {
           }).join('')}
         </div>`;
 
+      body.querySelector('[data-reset-pos]')?.addEventListener('click', () => {
+        audio.play('click');
+        onClose?.();
+        onResetPos?.();
+      });
       body.querySelectorAll('[data-travel]').forEach(btn => {
         btn.addEventListener('click', () => {
           const res = travelToZone(state, btn.dataset.travel);

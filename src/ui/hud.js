@@ -1,7 +1,7 @@
 import { ROLES } from '../data/db.js';
 import { timeSlotInfo, zoneById } from '../data/lifesim.js';
 import { STAT_LABEL, contractLabel, dateLabel, effectiveStats, rankLabel, rating, rupiah, tierLabel } from '../engine/state.js';
-import { $, createReveal, esc, iconSvg } from './dom.js';
+import { $, createReveal, esc, formatRich, iconSvg } from './dom.js';
 import { resolveDialoguePortrait } from './pixelPortrait.js';
 
 const STAT_ORDER = [
@@ -22,6 +22,13 @@ export function createHud({ audio, world, hotspots, rpgOverlay, getSettings, get
     $('story-deck').classList.toggle('compact', deckCompact);
     focusBtn.setAttribute('aria-pressed', String(deckCompact));
     focusBtn.textContent = deckCompact ? 'Buka Agenda' : 'Jelajah';
+    if (activePrompt?.isAgenda) {
+      rpgOverlay?.setWorldUiPaused?.(!deckCompact);
+      if (!deckCompact && activePrompt.getLiveText) {
+        activePrompt.reveal?.finish?.();
+        $('story-body').innerHTML = formatRich(activePrompt.getLiveText());
+      }
+    }
   }
 
   focusBtn.addEventListener('click', () => {
@@ -115,6 +122,9 @@ export function createHud({ audio, world, hotspots, rpgOverlay, getSettings, get
       const fresh = resolveDialoguePortrait({ ...activePrompt.portraitSpec, state });
       $('story-portrait').src = fresh.src;
       $('story-nameplate').textContent = fresh.name;
+    }
+    if (!deckCompact && activePrompt?.getLiveText) {
+      $('story-body').innerHTML = formatRich(activePrompt.getLiveText());
     }
     updateGmBadge();
   }
@@ -281,6 +291,8 @@ export function createHud({ audio, world, hotspots, rpgOverlay, getSettings, get
 
       activePrompt = {
         choices,
+        isAgenda,
+        getLiveText: o.getLiveText || null,
         allowCustom: !!o.allowCustom,
         portraitSpec: { speaker: o.speaker, tag: o.tag, title: o.title, isPlayer: portrait.isPlayer },
         choose: idx => { if (idx >= 0 && idx < choices.length) { audio.play('click'); done({ index: idx }); } },

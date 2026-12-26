@@ -86,16 +86,22 @@ export function rating(s) {
 export function newGame(bio) {
   const bg = BACKGROUNDS[bio.background];
   const seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
+  const av = normalizeAvatar(bio.avatar || DEFAULT_AVATAR);
+  const owned = STARTER_OWNED_IDS.slice();
+  for (const k of ['top', 'bottom', 'glasses', 'accessory']) {
+    if (av[k] && !owned.includes(av[k])) owned.push(av[k]);
+  }
   const s = {
     version: SAVE_VERSION,
     rng: seed,
     week: 0,
+    weekDone: true,
     player: {
       nama: bio.nama, ign: bio.ign, umur: bio.umur, kota: bio.kota, role: bio.role,
       heroes: bio.heroes.slice(0, 3), learned: [], background: bio.background,
-      avatar: normalizeAvatar(bio.avatar || DEFAULT_AVATAR),
+      avatar: av,
     },
-    wardrobe: { owned: STARTER_OWNED_IDS.slice() },
+    wardrobe: { owned },
     stats: { ...bg.stats },
     energi: 90, form: 0, uang: bg.uang, device: bg.device,
     rank: bg.rank, stars: bg.stars,
@@ -295,10 +301,20 @@ export function sleepAtBase(s) {
   ensureLifeSimState(s);
   const hadDebt = s.sleepDebt > 0;
   const gainEn = Math.max(0, 100 - s.energi);
-  s.timeSlot = 0; // Bangun pagi segar!
+  let label;
+  if (s.timeSlot === 0) {
+    s.timeSlot = 1;
+    label = 'Istirahat pagi sebentar! Energi 100%, waktu lanjut ke Siang.';
+  } else if (s.timeSlot === 1) {
+    s.timeSlot = 2;
+    label = 'Tidur siang nyenyak! Energi 100%, sekarang sudah Sore.';
+  } else {
+    s.timeSlot = 0; // Bangun pagi segar!
+    label = 'Tidur malam nyenyak! Bangun pagi segar, Energi 100%!';
+  }
   s.sleepDebt = 0;
   const changes = applyDelta(s, { energi: gainEn || 10, form: hadDebt ? 1 : 0, mental: hadDebt ? 1 : 0 });
-  return { ok: true, hadDebt, changes };
+  return { ok: true, hadDebt, label, changes };
 }
 
 export function unlockCg(s, cgId) {

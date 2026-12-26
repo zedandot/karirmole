@@ -14,7 +14,7 @@ import { rupiah } from '../engine/state.js';
 import { esc } from './dom.js';
 
 // Reusable 3D Avatar customization controls used in both Character Creator Studio and Wardrobe Modal.
-export function renderAvatarControls(container, { avatar, ownedIds, onChange, onBuy, audio }) {
+export function renderAvatarControls(container, { avatar, ownedIds, onChange, onBuy, audio, starterOnly = false }) {
   const owned = new Set(ownedIds || STARTER_OWNED_IDS);
 
   const swatchRow = (title, field, list) => `
@@ -30,12 +30,14 @@ export function renderAvatarControls(container, { avatar, ownedIds, onChange, on
       </div>
     </div>`;
 
-  const chipRow = (title, field, list, checkOwned = false) => `
+  const chipRow = (title, field, list, shoppable = false) => {
+    const visibleList = (starterOnly && shoppable) ? list.filter(it => it.starter || owned.has(it.id)) : list;
+    return `
     <div class="av-group">
       <span class="av-label">${esc(title)}</span>
       <div class="av-chips" role="group" aria-label="${esc(title)}">
-        ${list.map(it => {
-          const isOwned = !checkOwned || it.starter || owned.has(it.id);
+        ${visibleList.map(it => {
+          const isOwned = !(shoppable && onBuy) || it.starter || owned.has(it.id);
           const on = avatar[field] === it.id;
           const modText = it.mods?.length
             ? it.mods.map(m => `+${m.value} ${m.stat.slice(0, 3).toUpperCase()}`).join(' ')
@@ -53,22 +55,24 @@ export function renderAvatarControls(container, { avatar, ownedIds, onChange, on
         }).join('')}
       </div>
     </div>`;
+  };
 
   container.innerHTML = `
     <div class="av-controls">
       ${swatchRow('Tone Kulit', 'skin', SKIN_TONES)}
-      ${chipRow('Ekspresi Wajah', 'face', FACE_STYLES)}
-      ${chipRow('Gaya Rambut', 'hair', HAIR_STYLES)}
+      ${chipRow('Ekspresi Wajah', 'face', FACE_STYLES, false)}
+      ${chipRow('Gaya Rambut', 'hair', HAIR_STYLES, false)}
       ${swatchRow('Warna Rambut', 'hairColor', HAIR_COLORS)}
-      ${chipRow('Atasan / Jersey', 'top', TOP_ITEMS, !!onBuy)}
+      ${chipRow('Atasan / Jersey', 'top', TOP_ITEMS, true)}
       ${avatar.top !== 'jersey_pro' ? swatchRow('Warna Atasan', 'topColor', TOP_COLORS) : ''}
       <div class="av-group av-jersey-row">
         <label class="av-label" for="av-jersey-num">Nomor Punggung Jersey (1-99)</label>
         <input id="av-jersey-num" class="av-num-input" type="number" min="1" max="99" value="${avatar.jerseyNo ?? 7}" />
       </div>
-      ${chipRow('Bawahan & Sepatu', 'bottom', BOTTOM_ITEMS, !!onBuy)}
-      ${chipRow('Kacamata', 'glasses', GLASSES_ITEMS, !!onBuy)}
-      ${chipRow('Aksesoris', 'accessory', ACCESSORY_ITEMS, !!onBuy)}
+      ${chipRow('Bawahan & Sepatu', 'bottom', BOTTOM_ITEMS, true)}
+      ${chipRow('Kacamata', 'glasses', GLASSES_ITEMS, true)}
+      ${chipRow('Aksesoris', 'accessory', ACCESSORY_ITEMS, true)}
+      ${starterOnly ? '<p class="modal-note">Outfit premium & aksesoris bonus stat (+POP/+MNT/+MEK) bisa dibeli di Distro & Toko Gadget Roxy setelah masuk game.</p>' : ''}
     </div>`;
 
   container.querySelectorAll('[data-field]').forEach(btn => {

@@ -243,8 +243,12 @@ export class World {
       next.setPlayerAppearance(this.playerAppearance.avatar, this.playerAppearance.teamInfo, this.playerAppearance.ign, false);
     }
     if (changed) {
+      this.focusOverride = null;
       this.playerCtrl.clickTarget = null;
       this.playerCtrl.velocity.set(0, 0, 0);
+      if (next.playerAvatar && next.spawnPos) {
+        next.playerAvatar.root.position.copy(next.spawnPos);
+      }
       const camCfg = this._activeCamCfg();
       this.camPos.copy(camCfg.pos);
       this.camTarget.copy(camCfg.target);
@@ -301,6 +305,15 @@ export class World {
   setTimeSlot(slot = 2) {
     this.timeSlot = ((Math.floor(Number(slot) || 0) % 4) + 4) % 4;
     this.active?.setTimeSlot?.(this.timeSlot);
+  }
+  resetPlayerSpawn() {
+    this.focusOverride = null;
+    this.playerCtrl.clickTarget = null;
+    this.playerCtrl.velocity.set(0, 0, 0);
+    if (this.active?.playerAvatar && this.active?.spawnPos) {
+      this.active.playerAvatar.root.position.copy(this.active.spawnPos);
+      this._followFocus.copy(this.active.spawnPos);
+    }
   }
   getActiveRival() { return this.active?.getActiveRival?.() || null; }
   setTouchMove(x, z) { this.playerCtrl.setTouchDir(x, z); }

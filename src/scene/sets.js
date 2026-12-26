@@ -375,10 +375,11 @@ export function buildWarkop(assets) {
   scene.add(moveRing);
   const dust = createFootstepDust(scene, 14);
 
-  const walkBounds = { minX: -5.2, maxX: 5.2, minZ: -1.65, maxZ: 4.05 };
+  const walkBounds = { minX: -5.2, maxX: 5.0, minZ: -1.65, maxZ: 4.05 };
   const colliders = [
     { minX: -3.65, maxX: -0.15, minZ: -3.25, maxZ: -2.05 }, // etalase
     { minX: -0.75, maxX: 3.15, minZ: -0.35, maxZ: 1.55 },   // meja mabar + kursi
+    { minX: 2.95, maxX: 5.4, minZ: -1.9, maxZ: 1.75 },      // block tight corner behind Doni (anti-softlock!)
     { minX: 4.75, maxX: 6.4, minZ: 1.7, maxZ: 3.5 },        // motor matic
     { minX: -4.2, maxX: -3.3, minZ: 0.1, maxZ: 1.25 },      // rak distro
   ];
@@ -401,6 +402,7 @@ export function buildWarkop(assets) {
     cam: { pos: V(6.8, 3.4, 8.6), target: V(0.4, 1.3, -0.6), amp: 1.2, speed: 0.08 },
     followCam: { offset: V(0.9, 4.1, 6.2), minX: -2.8, maxX: 2.8, minZ: -0.6, maxZ: 2.6 },
     playerAvatar,
+    spawnPos: V(0.35, 0.14, 3.15),
     npcs,
     walkBounds,
     colliders,
@@ -681,6 +683,7 @@ export function buildGH(assets) {
     cam: { pos: V(5.6, 3.8, 6.2), target: V(0, 1.2, -2.2), amp: 1.4, speed: 0.07 },
     followCam: { offset: V(0.8, 4.1, 5.8), minX: -2.8, maxX: 2.8, minZ: -0.2, maxZ: 2.4 },
     playerAvatar,
+    spawnPos: V(0.2, 0, 2.2),
     npcs,
     walkBounds,
     colliders,

@@ -14,6 +14,7 @@ export function formatRich(text) {
 
 // Jump-free pixel RPG typewriter text reveal with optional retro speech blip callback.
 export function createReveal(el, rawText, speedMode, onComplete, onStep) {
+  el.setAttribute('aria-label', String(rawText || '').replace(/\*+/g, ''));
   el.innerHTML = formatRich(rawText);
   if (speedMode === 'instant' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
     onComplete?.();
@@ -30,6 +31,7 @@ export function createReveal(el, rawText, speedMode, onComplete, onStep) {
     for (const ch of str) {
       const sp = document.createElement('span');
       sp.textContent = ch;
+      sp.setAttribute('aria-hidden', 'true');
       sp.style.visibility = 'hidden';
       chars.push(sp);
       frag.appendChild(sp);

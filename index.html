@@ -350,6 +350,30 @@
     </div>
   </section>
 
+  <!-- MOBILE PORTRAIT -> ROTATE TO LANDSCAPE GUIDE (Touch phones only, dismissible!) -->
+  <div id="rotate-overlay" class="rotate-overlay" role="dialog" aria-modal="true" aria-labelledby="rotate-title">
+    <div class="rotate-card">
+      <div class="rotate-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="64" height="64" fill="currentColor" shape-rendering="crispEdges">
+          <rect x="6" y="2" width="12" height="20" fill="#1c2433"/>
+          <rect x="7" y="3" width="10" height="18" fill="#422e19"/>
+          <rect x="8" y="4" width="8" height="14" fill="#f0c438"/>
+          <rect x="11" y="19" width="2" height="1" fill="#f5edd4"/>
+          <rect x="19" y="7" width="3" height="2" fill="#f0c438"/>
+          <rect x="20" y="9" width="2" height="5" fill="#f0c438"/>
+          <rect x="18" y="12" width="5" height="2" fill="#f0c438"/>
+        </svg>
+      </div>
+      <span class="story-tag gold">MODE LANDSCAPE DISARANKAN</span>
+      <h2 id="rotate-title" class="rotate-title">Miringkan HP Kamu!</h2>
+      <p class="rotate-desc">Putar layar HP ke posisi miring (Landscape) biar dunia piksel 3D, kontrol jalan, dan tombol tanding jauh lebih lega kayak main MLBB.</p>
+      <div class="rotate-actions">
+        <button id="btn-try-landscape" class="btn btn-accent btn-lg" type="button">Coba Fullscreen Landscape</button>
+        <button id="btn-allow-portrait" class="btn btn-paper" type="button">Tetap Lanjut Mode Potret</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL OVERLAY -->
   <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <div class="modal-box">

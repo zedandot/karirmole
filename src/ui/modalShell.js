@@ -2,7 +2,7 @@ import { $ } from './dom.js';
 
 const FOCUSABLE = 'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
 
-export function createModalShell(audio) {
+export function createModalShell(audio, { onToggle } = {}) {
   let open = false;
   let lastFocus = null;
   const backdrop = $('modal-backdrop');
@@ -32,6 +32,7 @@ export function createModalShell(audio) {
     box.classList.remove('cozy-rpg-box');
     open = false;
     document.removeEventListener('keydown', trapFocus);
+    onToggle?.(false);
     lastFocus?.focus?.();
   }
 
@@ -43,6 +44,7 @@ export function createModalShell(audio) {
     renderFn(bodyEl);
     backdrop.classList.remove('hidden');
     open = true;
+    onToggle?.(true);
     document.addEventListener('keydown', trapFocus);
     const firstFocus = opts.cozy ? box.querySelector('[data-menu-tab].active, button') : closeBtn;
     (firstFocus || closeBtn).focus();

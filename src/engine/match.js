@@ -1,6 +1,6 @@
 import { mplTeamByName, ROLES } from '../data/db.js';
 import { activeAyangName } from '../data/lifesim.js';
-import { clamp, effectiveStats, rating } from './state.js';
+import { clamp, effectiveStats, log, rating } from './state.js';
 
 const sigmoid = x => 1 / (1 + Math.exp(-x));
 
@@ -277,6 +277,7 @@ export async function runSeries(io, s, rng, o) {
         io.world.shake(ok ? 0.55 : 0.42);
         io.shoutCaster?.(rng.pick(ok ? CASTER_SCREAMS_GOOD : CASTER_SCREAMS_BAD), ok ? 'gold' : 'danger');
       }
+      if (ok && /STEAL/i.test(c.op.label)) log(s, `HIGHLIGHT: LORD STEAL ikonik lawan ${o.opp}!`);
       if (ok && big) io.audio.play('savage');
       else io.audio.play(ok ? 'good' : 'bad');
       lines.push(`${mgNote}${ok ? 'BERHASIL:' : 'GAGAL:'} ${ok ? c.op.w : c.op.l}${ok && big ? ` *${rng.pick(HYPE)}*` : ''}`);
@@ -289,11 +290,13 @@ export async function runSeries(io, s, rng, o) {
     if (didTasTasThisGame) {
       if (won) {
         tasTasWin++;
+        log(s, `HIGHLIGHT: TAS-TAS viral & victory lawan ${o.opp}!`);
         io.shoutCaster?.(`TAS-TAS BERUJUNG VICTORY! ${s.player.ign.toUpperCase()} RESMI JADI SOROTAN!!`, 'gold');
         io.feed?.([{ user: '@clips_mlbb_id', text: `GILA ${s.player.ign} tas-tas di depan base terus menang! Aura villain pro player! 🔥`, mood: 'pos' }]);
         lines.push('**VIRAL TAS-TAS!** Penonton bersorak, klip recall tengil lu langsung tembus FYP!');
       } else {
         tasTasKarma++;
+        log(s, `MEME: Kena karma TAS-TAS epic comeback lawan ${o.opp}.`);
         io.shoutCaster?.('EPIC COMEBACK!! KARMA TAS-TAS NYATA DI PANGGUNG!!', 'danger');
         io.feed?.([{ user: '@meme_skena_id', text: `KARMA TAS-TAS INSTAN buat ${s.player.ign} 😂 langsung di-epic comeback, edit jedag-jedug otw!`, mood: 'neg' }]);
         lines.push('**KARMA TAS-TAS!** Kena epic comeback! Besoknya sosmed pasti penuh meme muka lu.');

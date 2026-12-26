@@ -105,17 +105,21 @@ export class Career {
     this.io.news(`MPL ID Season 18 di ${MPL_VENUE} udah jadi sejarah. Semua tim siapin roster buat musim depan.`);
     await this.say(`Selamat datang, ${p.ign}`,
       `**${p.nama}**, ${p.umur} tahun, dari **${p.kota}**. Role: **${ROLES[p.role].label}**. Signature: ${p.heroes.map(h => `*${h}*`).join(', ')}.\n\n` +
-      `Sekarang awal Januari 2027. Dunia lagi heboh M8 di Istanbul. Lu? Masih di warkop, HP ${DEVICES[s.device].name.toLowerCase()} di tangan, rank **${s.rank}**.\n\n` +
+      `Sekarang awal Januari 2027. Dunia lagi heboh M8 di Istanbul. Lu? Masih di warkop, ${DEVICES[s.device].name} di tangan, rank **${s.rank}**.\n\n` +
       'Jalan lu: **Publik → MDL ID → MPL ID → Panggung Internasional**. Nggak ada plot armor. Blunder terus = di-lock netizen, dicadangin, atau di-farewell.', 'PROLOG', 'Mulai karir ▶');
   }
 
   async week() {
     const s = this.s, io = this.io, rng = this.rng;
-    s.week++;
-    s.counters.weeksInTier++;
+    if (s.week === 0 || s.weekDone !== false) {
+      s.week++;
+      s.weekDone = false;
+      s.counters.weeksInTier++;
+    }
     this.updatePhase();
     io.world.setScene(this.sceneKey(), this.sceneOpts());
     io.world.setTimeSlot?.(s.timeSlot ?? 2);
+    saveGame(s);
     io.refresh();
     this.worldNews();
 
@@ -129,6 +133,7 @@ export class Career {
     else await this.seasonStep();
     if (s.ended) return;
     await this.endWeek();
+    s.weekDone = true;
   }
 
   worldNews() {
@@ -158,7 +163,7 @@ export class Career {
     }
     const all = choices.concat(extra.map(e => ({ label: e.label, hint: e.hint })));
     const ctx = this.weekContext();
-    const r = await this.ask({ tag: 'AGENDA', title: `Agenda Minggu ke-${s.week}`, text: ctx, choices: all, allowCustom: true });
+    const r = await this.ask({ tag: 'AGENDA', title: `Agenda Minggu ke-${s.week}`, text: ctx, getLiveText: () => this.weekContext(), choices: all, allowCustom: true });
     if (r.custom) return this.custom(r.custom, 'Agenda mingguan');
     if (r.index >= A.length) {
       const e = extra[r.index - A.length];

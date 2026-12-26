@@ -29,10 +29,18 @@ export function createRpgOverlay({
   let activeChoices = null;
   let activeOnPick = null;
   let exploreOn = false;
+  let worldUiPaused = false;
   let dialogOpen = false;
   let activeReveal = null;
   let barkNodes = new Map();
   let lastNearbyId = null;
+
+  function syncChromeVisibility() {
+    const showHints = exploreOn && !dialogOpen && !worldUiPaused;
+    $('rpg-hint-bar')?.classList.toggle('hidden', !showHints);
+    dpad?.classList.toggle('hidden', !showHints);
+    if (!showHints) promptBtn.classList.add('hidden');
+  }
 
   function clearBarks() {
     for (const el of barkNodes.values()) el.remove();
@@ -46,7 +54,9 @@ export function createRpgOverlay({
     dialogBox.classList.add('hidden');
     dialogBox.classList.remove('rpg-frame');
     dialogBox.innerHTML = '';
-    $('rpg-hint-bar')?.classList.toggle('hidden', !exploreOn);
+    $('story-deck')?.classList.remove('dialog-muted');
+    $('netizen-panel')?.classList.remove('dialog-muted');
+    syncChromeVisibility();
     world.setFocusOverride(null);
   }
 
@@ -54,24 +64,28 @@ export function createRpgOverlay({
     if (!it) return;
     audio.play('click');
     world.facePlayerToward?.(it.pos);
-    world.setFocusOverride?.(it.focus || it.pos);
 
     if (it.kind === 'wardrobe') {
+      world.setFocusOverride?.(null);
       onOpenWardrobe?.('gaya');
       return;
     }
     if (it.kind === 'shop_gadget') {
+      world.setFocusOverride?.(null);
       onOpenWardrobe?.('kantin');
       return;
     }
     if (it.kind === 'trophy') {
+      world.setFocusOverride?.(null);
       onOpenWardrobe?.('relasi');
       return;
     }
     if (it.kind === 'ojol') {
+      world.setFocusOverride?.(null);
       onOpenPhone?.('ojol');
       return;
     }
+    world.setFocusOverride?.(it.focus || it.pos);
 
     const st = getState?.();
     const npc = it.npcId ? world.getNpcs?.().find(n => n.id === it.npcId) : null;
@@ -137,7 +151,9 @@ export function createRpgOverlay({
     });
 
     dialogOpen = true;
-    $('rpg-hint-bar')?.classList.add('hidden');
+    $('story-deck')?.classList.add('dialog-muted');
+    $('netizen-panel')?.classList.add('dialog-muted');
+    syncChromeVisibility();
     dialogBox.classList.remove('hidden');
     dialogBox.classList.add('rpg-frame');
     dialogBox.innerHTML = `
@@ -252,8 +268,9 @@ export function createRpgOverlay({
   });
 
   function sync() {
-    if (!exploreOn) {
+    if (!exploreOn || worldUiPaused) {
       promptBtn.classList.add('hidden');
+      for (const el of barkNodes.values()) el.style.opacity = '0';
       return;
     }
 
@@ -263,7 +280,8 @@ export function createRpgOverlay({
     const seen = new Set();
     const tickSlot = Math.floor(Date.now() / 6500);
 
-    // Project compact NPC name + subtle rotating bark chips
+    // Project compact NPC name + subtle rotating bark chips (clamped clear of top HUD & LIVE ticker!)
+    const minBarkY = w <= 768 ? 196 : 162;
     for (const npc of npcs) {
       seen.add(npc.id);
       let el = barkNodes.get(npc.id);
@@ -274,7 +292,7 @@ export function createRpgOverlay({
         barkNodes.set(npc.id, el);
       }
       const pt = world.project(npc.pos);
-      if (!pt || pt.x < 70 || pt.x > w - 70 || pt.y < 110 || pt.y > h - 90) {
+      if (!pt || pt.x < 70 || pt.x > w - 70 || pt.y < 100 || pt.y > h - 96) {
         el.style.opacity = '0';
         continue;
       }
@@ -285,7 +303,8 @@ export function createRpgOverlay({
         el.innerHTML = `<strong>${esc(npc.name)}</strong><span>${esc(bark)}</span>`;
       }
       el.style.opacity = dialogOpen ? '0' : '1';
-      el.style.transform = `translate3d(${Math.round(pt.x)}px, ${Math.round(pt.y)}px, 0) translate(-50%, -100%)`;
+      const yPos = Math.max(minBarkY, pt.y);
+      el.style.transform = `translate3d(${Math.round(pt.x)}px, ${Math.round(yPos)}px, 0) translate(-50%, -100%)`;
     }
     for (const [id, el] of barkNodes) {
       if (!seen.has(id)) { el.remove(); barkNodes.delete(id); }
@@ -316,6 +335,7 @@ export function createRpgOverlay({
   return {
     setExplore(on, choices = null, onPick = null) {
       exploreOn = !!on;
+      worldUiPaused = false;
       activeChoices = choices;
       activeOnPick = onPick;
       if (!exploreOn) {
@@ -324,8 +344,14 @@ export function createRpgOverlay({
         promptBtn.classList.add('hidden');
       }
       layer.classList.toggle('hidden', !exploreOn);
-      $('rpg-hint-bar')?.classList.toggle('hidden', !exploreOn);
-      dpad?.classList.toggle('hidden', !exploreOn);
+      syncChromeVisibility();
+    },
+    setWorldUiPaused(paused) {
+      worldUiPaused = !!paused;
+      syncChromeVisibility();
+      if (worldUiPaused) {
+        for (const el of barkNodes.values()) el.style.opacity = '0';
+      }
     },
     isDialogOpen: () => dialogOpen,
     closeDialog,

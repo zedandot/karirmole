@@ -233,6 +233,7 @@ export function activeAyangName(s) {
 
 export function initialChats(s) {
   const ign = s?.player?.ign || 'Nak';
+  const firstName = (s?.player?.nama || '').trim().split(/\s+/)[0] || ign;
   return [
     {
       id: 'ibu_start',
@@ -240,7 +241,7 @@ export function initialChats(s) {
       portraitId: 'ibu',
       role: 'Orang Tua',
       week: 1,
-      text: `Nak ${ign}, jangan begadang main HP terus ya di kosan. Ibu masih khawatir soal masa depan kamu kalau cuma main game.`,
+      text: `Nak ${firstName}, jangan begadang main HP terus ya di kosan. Ibu masih khawatir soal masa depan kamu kalau cuma main game.`,
       replied: false,
       replies: [
         { label: 'Tenang Bu, aku buktiin lewat prestasi & hadiah!', delta: { mental: 1 }, rel: { ibu: 8 }, replyText: 'Ibu: "Ya sudah, yang penting jangan lupa makan dan istirahat ya Nak."' },

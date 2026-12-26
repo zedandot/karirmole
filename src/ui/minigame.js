@@ -22,6 +22,7 @@ export function createMinigameController({ world, audio }) {
       const killZone = Math.round(hasRetriPassive ? baseZone * 1.28 : baseZone);
       const zonePct = Math.min(48, (killZone / maxHp) * 100);
       let hp = maxHp;
+      let warmup = 1.0; // 1-second fair telegraph so players aren't caught mid-click!
       let settled = false;
       let raf = 0;
       let last = performance.now();
@@ -42,7 +43,7 @@ export function createMinigameController({ world, audio }) {
             <div class="mg-zone" style="width:${zonePct.toFixed(1)}%"><span>ZONA RETRI (&lt;${killZone})</span></div>
             <div id="mg-hp-fill" class="mg-fill"></div>
           </div>
-          <div id="mg-result" class="mg-result" role="status" aria-live="polite">Tim sedang burst Lord. Tunggu momen yang pas...</div>
+          <div id="mg-result" class="mg-result" role="status" aria-live="polite">SIAPKAN RETRI... Lord mulai di-burst dalam 1 detik!</div>
           <div class="mg-actions">
             <button id="mg-fire" class="btn btn-accent btn-lg" type="button">EKSEKUSI RETRIBUTION [SPACE]</button>
             <button id="mg-skip" class="btn btn-ghost" type="button">Auto-Sim</button>
@@ -74,6 +75,10 @@ export function createMinigameController({ world, audio }) {
 
       function triggerRetri() {
         if (settled) return;
+        if (warmup > 0) {
+          resEl.textContent = 'Tahan sebentar! Tunggu tim mulai burst HP Lord...';
+          return;
+        }
         world.mapSpell(0, 'lord', 0xf0c438);
         if (hp <= killZone && hp > 0) {
           hp = 0;
@@ -109,6 +114,12 @@ export function createMinigameController({ world, audio }) {
         if (settled) return;
         const dt = Math.min((now - last) / 1000, 0.1);
         last = now;
+        if (warmup > 0) {
+          warmup = Math.max(0, warmup - dt);
+          if (warmup <= 0) resEl.textContent = 'BURST DIMULAI! Tunggu HP Lord masuk zona emas!';
+          raf = requestAnimationFrame(tick);
+          return;
+        }
         // Realistic burst damage ticks (faster near end to build tension)
         const burst = 3400 + Math.sin(now * 0.011) * 1400 + (hp < 6500 ? 1500 : 0);
         hp = Math.max(0, hp - burst * dt);

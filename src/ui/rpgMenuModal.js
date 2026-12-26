@@ -202,7 +202,10 @@ export function renderRpgMenuModal(container, {
             const has = ownedGear.has(g.id);
             return `
               <div class="cozy-item-card">
-                <strong>${esc(g.name)} <span class="status-tag">${esc(g.tag)}</span></strong>
+                <div class="cozy-item-head">
+                  <strong>${esc(g.name)}</strong>
+                  <span class="status-tag">${esc(g.tag)}</span>
+                </div>
                 <small>${esc(g.desc)}</small>
                 ${has
                   ? '<span class="status-tag ok">Terpasang</span>'

@@ -292,11 +292,13 @@ try {
     checks.push('Land of Dawn 3-beat Mechanic Combo minigame -> passed cleanly');
   }
 
-  // 7. Multi-breakpoint check (1440, 1024, 768, 375, 320)
+  // 7. Multi-breakpoint check (1440, 1024, 1015x960 QA, 844x390 Mobile Landscape, 768, 375, 320)
   const bpResults = [];
   for (const [w, h, shot] of [
     [1440, 900, null],
     [1024, 600, null],
+    [1015, 960, '09c-qa-1015x960.png'],
+    [844, 390, '09b-mobile-landscape-844x390.png'],
     [768, 1024, null],
     [375, 812, '09-mobile-375x812.png'],
     [320, 568, null],

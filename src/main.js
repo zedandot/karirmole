@@ -85,7 +85,13 @@ function syncPlayer3d(pop = false) {
   world.setPlayerAppearance?.(state.player.avatar, teamVisualFor(state), state.player.ign, pop);
 }
 
-const modal = createModalShell(audio);
+const modal = createModalShell(audio, {
+  onToggle: isOpen => {
+    if (!isOpen) world?.setFocusOverride?.(null);
+    const agendaExpanded = !!hud?.getPrompt()?.isAgenda && !$('story-deck')?.classList.contains('compact');
+    rpgOverlay?.setWorldUiPaused?.(isOpen || agendaExpanded);
+  },
+});
 let hotspots = null;
 let rpgOverlay = null;
 let minigame = null;
@@ -153,12 +159,17 @@ function openPhone(initialApp = 'chat') {
     },
     onTravel: zone => {
       world.setScene(zone.id, currentZoneOpts());
+      world.resetPlayerSpawn?.();
       world.setTimeSlot?.(state.timeSlot ?? 2);
       const isExplore = hud.getPrompt()?.choices && $('story-tag')?.textContent === 'AGENDA';
       if (isExplore) world.setExploreMode?.(true);
       syncPlayer3d(false);
       hud.refresh();
       hud.pushToast(`Tiba di ${zone.name}!`, 'pos');
+    },
+    onResetPos: () => {
+      world.resetPlayerSpawn?.();
+      hud.pushToast('Posisi karakter di-reset ke titik aman!', 'pos');
     },
     onShowCg: cgId => showCgModal(cgId),
     onClose: () => modal.close(),
@@ -238,9 +249,11 @@ function togglePause3d() {
 }
 
 function setCamMode(on) {
+  world.setFocusOverride?.(null);
   world.setFreeCam(on);
   $('cam-banner').classList.toggle('hidden', !on);
   $('btn-cam').setAttribute('aria-pressed', String(!!on));
+  rpgOverlay?.setWorldUiPaused?.(!!on);
   if (!on) {
     hudHidden = false;
     $('screen-play').classList.remove('hud-hidden');
@@ -292,6 +305,15 @@ function startCareerLoop(gameState) {
   setCamMode(false);
   showScreen('play');
   syncPlayer3d(false);
+  // Auto-collapse Netizen rail on compact mobile screens so the 3D pixel world stays wide open!
+  if (window.innerHeight <= 540 || window.innerWidth <= 768) {
+    const np = $('netizen-panel');
+    const tb = $('btn-toggle-feed');
+    if (np && !np.classList.contains('collapsed')) {
+      np.classList.add('collapsed');
+      if (tb) { tb.textContent = 'Buka'; tb.setAttribute('aria-expanded', 'false'); }
+    }
+  }
   hud.refresh();
   hud.hydrateFeed();
 
@@ -303,8 +325,14 @@ function startCareerLoop(gameState) {
     minigame: (kind, opts) => {
       if (myRun !== runId || !minigame) return Promise.resolve({ played: false, bonus: 0 });
       $('story-deck').classList.add('hidden');
+      $('netizen-panel').classList.add('dialog-muted');
+      rpgOverlay?.setWorldUiPaused?.(true);
       return minigame.run(kind, opts).finally(() => {
-        if (myRun === runId) $('story-deck').classList.remove('hidden');
+        if (myRun === runId) {
+          $('story-deck').classList.remove('hidden');
+          $('netizen-panel').classList.remove('dialog-muted');
+          rpgOverlay?.setWorldUiPaused?.(false);
+        }
       });
     },
     refresh: () => { if (myRun === runId) { syncPlayer3d(false); hud.refresh(); } },
@@ -369,12 +397,14 @@ rpgOverlay = createRpgOverlay({
     audio.play('good');
     if (res.changes?.length) hud.showChanges(res.changes);
     hud.refresh();
-    hud.pushToast('Tidur nyenyak! Bangun pagi segar, Energi 100%!', 'pos');
+    hud.pushToast(res.label || 'Tidur nyenyak! Energi 100%!', 'pos');
   },
   onStartStream: async rheaCoop => {
     if (!state || !minigame) return;
     if (state.energi < 10) { audio.play('bad'); hud.pushToast('Energi terlalu tipis buat Live Stream! Tidur dulu.', 'neg'); return; }
     $('story-deck').classList.add('hidden');
+    $('netizen-panel').classList.add('dialog-muted');
+    rpgOverlay?.setWorldUiPaused?.(true);
     const res = await minigame.run('stream', {
       ign: state.player.ign,
       popularitas: state.stats.popularitas,
@@ -383,6 +413,8 @@ rpgOverlay = createRpgOverlay({
       isNight: state.timeSlot === 3,
     });
     $('story-deck').classList.remove('hidden');
+    $('netizen-panel').classList.remove('dialog-muted');
+    rpgOverlay?.setWorldUiPaused?.(false);
     if (!res?.played) return;
     state.streamCount = (state.streamCount || 0) + 1;
     advanceTime(state, 1);
@@ -550,6 +582,20 @@ $('btn-toggle-hud').addEventListener('click', () => {
 $('btn-end-new').addEventListener('click', () => { audio.play('click'); deleteSave(); showScreen('create'); creator.open(); });
 $('btn-end-title').addEventListener('click', () => { audio.play('click'); world.setScene('warkop'); showScreen('title'); });
 $('btn-fallback-continue').addEventListener('click', () => { $('boot-error').classList.add('hidden'); showScreen('title'); });
+$('btn-allow-portrait')?.addEventListener('click', () => {
+  audio.play('click');
+  document.body.classList.add('allow-portrait');
+});
+$('btn-try-landscape')?.addEventListener('click', async () => {
+  audio.play('click');
+  try {
+    await document.documentElement.requestFullscreen?.();
+    await screen.orientation?.lock?.('landscape');
+  } catch {
+    // Fallback if mobile browser blocks programmatic lock: user can rotate physically or continue portrait
+    document.body.classList.add('allow-portrait');
+  }
+});
 
 window.addEventListener('keydown', e => {
   if (e.repeat) return;

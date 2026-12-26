@@ -139,6 +139,7 @@ export function createCharacterCreator({ audio, world, onCancel, onSubmit }) {
     renderAvatarControls($('avatar-customizer'), {
       avatar: draft.avatar,
       ownedIds: STARTER_OWNED_IDS,
+      starterOnly: true,
       audio,
       onChange: patch => {
         draft.avatar = normalizeAvatar({ ...draft.avatar, ...patch });

@@ -104,12 +104,15 @@ assert.equal(trMall.ok, true, 'traveled to Roxy Tech & Mall via Ojol');
 assert.equal(migrated.zone, 'mall');
 
 migrated.energi = 40;
-advanceTime(migrated, 3);
+migrated.timeSlot = 3; // Malam -> tidur bangun Pagi (0)
 const slp = sleepAtBase(migrated);
 assert.equal(slp.ok, true, 'sleep at kosan works');
 assert.equal(migrated.timeSlot, 0, 'woke up Pagi');
 assert.equal(migrated.energi, 100, 'energi restored to 100');
 assert.equal(migrated.sleepDebt, 0, 'sleepDebt cleared');
+// Sleeping during Pagi advances to Siang (1)
+sleepAtBase(migrated);
+assert.equal(migrated.timeSlot, 1, 'morning rest advances to Siang');
 
 const relN = addRelation(migrated, 'nadia', 35);
 assert.equal(relN.unlockedCg, 'cg_nadia_cafe', 'Nadia >= 50 unlocked CG');

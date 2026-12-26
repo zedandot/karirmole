@@ -4,6 +4,7 @@ import { agendaFor, chanceLabel, chanceOf, netizen, parseCustom, pickEvent } fro
 import { playerEff, runSeries, simMatch } from './match.js';
 import { createRng } from './rng.js';
 import { addRelation, advanceTime, applyDelta, clamp, dateLabel, halfIndex, log, pushPhoneChat, rating, recordTeamJersey, recordTransaction, rollMeta, rupiah, saveGame } from './state.js';
+import { coachNameOf, teammatesOf } from './teamplay.js';
 import { aiEvent, aiResolve } from './aigm.js';
 
 const SL = { mekanik: 'Mekanik', makro: 'Makro', heroPool: 'Hero Pool', mental: 'Mental', popularitas: 'Popularitas' };
@@ -33,14 +34,9 @@ export class Career {
     };
     if (!t) return base;
     const mt = t.mplId ? mplTeamByName(t.mplId) : (t.parent ? mplTeamByName(t.parent) : null);
-    let coachName = 'Coach Tim';
-    let mateName = 'Rekan Tim';
-    if (mt) {
-      if (mt.coach) coachName = `Coach ${mt.coach}`;
-      const otherRoles = Object.keys(mt.roster).filter(r => r !== this.s.player.role);
-      const mateRole = otherRoles[0] || 'MID';
-      if (mt.roster[mateRole]?.[0]) mateName = mt.roster[mateRole][0];
-    }
+    const mates = teammatesOf(this.s);
+    const coachName = coachNameOf(this.s);
+    const mateName = mates[0]?.name || 'Rekan Tim';
     return {
       ...base,
       teamName: t.name,
@@ -49,6 +45,7 @@ export class Career {
       accent: mt?.accent || '#7fd3ff',
       coachName,
       mateName,
+      mates,
     };
   }
   teamColors(name) {
@@ -377,8 +374,23 @@ export class Career {
     s.flags.preseason = 1;
     s.counters.weeksInTier = 0;
     s.cooldown.konten = 0;
+    s.teamChem = {};
+    const newMates = teammatesOf(s);
+    for (const m of newMates) s.teamChem[m.name] = 42;
     recordTeamJersey(s, s.team.name);
     addRelation(s, 'ibu', 10);
+    if (newMates[0]) {
+      pushPhoneChat(s, {
+        id: `mate_welcome_${s.team.name}`,
+        from: `${newMates[0].name} (${newMates[0].role})`,
+        portraitId: 'mate',
+        role: `Rekan ${s.team.name}`,
+        text: `Welcome to ${s.team.name}, ${s.player.ign}! Gua ${newMates[0].name}. Nanti di GH kita langsung gas duo scrim & makan bareng satu squad ya biar chemistry cepat nempel!`,
+        replies: [
+          { label: 'Gas bro! Siap gaspol bareng satu squad!', delta: { mental: 1, form: 1 }, rel: { teammate: 6 }, replyText: `${newMates[0].name}: "Mantap! Langsung samperin gua di GH kalau udah siap!"` },
+        ],
+      });
+    }
     pushPhoneChat(s, {
       id: `ibu_pro_${s.team.name}`,
       from: 'Ibu',
@@ -530,6 +542,8 @@ export class Career {
       await this.say('Wawancara Kalem', 'Penonton tepuk tangan respek. Coach mengangguk puas di backstage.', 'WAWANCARA');
     } else if (r.index === 1) {
       s.persona = 'villain';
+      if (!s.rivalry) s.rivalry = {};
+      s.rivalry[opp] = (s.rivalry[opp] || 0) + 1;
       this.apply({ popularitas: 5, mental: 1 });
       this.io.shoutCaster?.(`WHOAAA PSYWAR PANAS DARI ${s.player.ign.toUpperCase()}!!`, 'gold');
       this.io.feed([
@@ -599,8 +613,18 @@ export class Career {
     const ourName = se.kind === 'timnas' ? 'Timnas Indonesia' : s.team.name;
     const ourStrength = se.kind === 'timnas' ? 84 : s.team.strength;
     const oppStr = s.world.strength[opp] ?? (se.kind === 'timnas' ? 80 + rng.int(-3, 4) : 75);
+    const rivalLvl = s.rivalry?.[opp] || 0;
+    if (!this.io.settings.quickMatch && rivalLvl >= 1 && lu.starter) {
+      const oppMt = mplTeamByName(opp);
+      const rivalFace = oppMt?.roster?.[s.player.role]?.[0] || `kapten ${opp}`;
+      this.io.shoutCaster?.(`DUEL RIVALITAS LV.${rivalLvl}! ${ourName.toUpperCase()} VS ${opp.toUpperCase()}!!`, 'gold');
+      await this.say('Lorong Panggung Memanas', `Sebelum masuk booth, lu berpapasan dengan **${rivalFace}** (${opp}) di lorong arena.\nRivalitas Lv.${rivalLvl} bikin suasana dingin dan tegang. Kedua tim saling tatap sebelum naik panggung **${round.stage}**!`, 'RIVALITAS', 'Masuk Booth');
+    }
     const res = await runSeries(this.io, s, rng, { opp, oppStrength: oppStr, bestOf: round.bo, stage: round.stage, tourney: se.name, ourName, ourStrength, starter: lu.starter, rivalName: lu.rivalName, venue, ...this.matchColors(opp) });
     this.postMatch(res, opp, se.kind, true);
+    if (!this.io.settings.quickMatch && res.played && (round.bo >= 3 || rivalLvl >= 1)) {
+      await this.postMatchInterview(res, opp, se.kind);
+    }
     if (round.group) {
       se.groupW = (se.groupW || 0) + (res.won ? 1 : 0);
       se.groupL = (se.groupL || 0) + (res.won ? 0 : 1);

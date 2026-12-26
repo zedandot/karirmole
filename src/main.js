@@ -4,6 +4,7 @@ import { CG_GALLERY, PASSIVES_META, RELATIONS_META } from './data/lifesim.js';
 import { AudioEngine } from './engine/audio.js';
 import { Career } from './engine/career.js';
 import { addRelation, advanceTime, applyDelta, deleteSave, firstEmptySlot, getActiveSlot, hasSave, listSlots, loadGame, loadSettings, recordTransaction, rupiah, saveGame, saveSettings, setActiveSlot, sleepAtBase, tierLabel, unlockCg, unlockPassive } from './engine/state.js';
+import { addChem, addChemAll, avgChem, coachNameOf, teammatesOf } from './engine/teamplay.js';
 import { World } from './scene/world.js';
 import { createCharacterCreator } from './ui/creator.js';
 import { $, esc, iconSvg } from './ui/dom.js';
@@ -120,15 +121,10 @@ function currentZoneOpts() {
   };
   if (!t) return base;
   const mt = t.mplId ? mplTeamByName(t.mplId) : (t.parent ? mplTeamByName(t.parent) : null);
-  let coachName = 'Coach Tim';
-  let mateName = 'Rekan Tim';
-  if (mt) {
-    if (mt.coach) coachName = `Coach ${mt.coach}`;
-    const otherRoles = Object.keys(mt.roster).filter(r => r !== state.player.role);
-    const mateRole = otherRoles[0] || 'MID';
-    if (mt.roster[mateRole]?.[0]) mateName = mt.roster[mateRole][0];
-  }
-  return { ...base, teamName: t.name, short: mt?.short || t.name.slice(0, 4).toUpperCase(), color: mt?.color || '#2a6df4', accent: mt?.accent || '#7fd3ff', coachName, mateName };
+  const mates = teammatesOf(state);
+  const coachName = coachNameOf(state);
+  const mateName = mates[0]?.name || 'Rekan Tim';
+  return { ...base, teamName: t.name, short: mt?.short || t.name.slice(0, 4).toUpperCase(), color: mt?.color || '#2a6df4', accent: mt?.accent || '#7fd3ff', coachName, mateName, mates };
 }
 
 function showCgModal(cgId) {
@@ -467,6 +463,72 @@ rpgOverlay = createRpgOverlay({
       if (rr.unlockedCg) showCgModal(rr.unlockedCg);
     }
   },
+  onCoachTalk: mode => {
+    if (!state || !state.team) return;
+    const coach = coachNameOf(state);
+    if (mode === 'draft') {
+      if (state.energi < 6) { audio.play('bad'); hud.pushToast('Energi terlalu tipis buat bedah draft! Istirahat dulu.', 'neg'); return; }
+      const ch = applyDelta(state, { energi: -6, makro: 1, coachTrust: 5 });
+      advanceTime(state, 1);
+      world.setTimeSlot?.(state.timeSlot);
+      saveGame(state);
+      audio.play('good');
+      hud.showChanges(ch);
+      hud.refresh();
+      hud.pushToast(`Diskusi draft bareng ${coach}! Makro +1, Coach Trust +5.`, 'pos');
+    } else {
+      const ch = applyDelta(state, { mental: 2 });
+      advanceTime(state, 1);
+      world.setTimeSlot?.(state.timeSlot);
+      saveGame(state);
+      audio.play('good');
+      hud.showChanges(ch);
+      hud.refresh();
+      const rivalTxt = state.team.rivals?.length ? ` Saingan slot: ${state.team.rivals.join(' / ')}.` : '';
+      const avg = Math.round(avgChem(state));
+      hud.pushToast(`${coach}: Trust ${state.team.coachTrust}/100 | Chem Squad ${avg}/100.${rivalTxt}`, 'pos');
+    }
+  },
+  onTeamHangout: (mateName, mode) => {
+    if (!state || !state.team) return;
+    if (mode === 'duo') {
+      if (state.energi < 8) { audio.play('bad'); hud.pushToast('Energi tipis buat duo scrim! Tidur dulu.', 'neg'); return; }
+      const ch = applyDelta(state, { energi: -8, makro: 1, form: 1 });
+      const res = addChem(state, mateName, 12);
+      advanceTime(state, 1);
+      world.setTimeSlot?.(state.timeSlot);
+      saveGame(state);
+      audio.play('good');
+      hud.showChanges(ch);
+      hud.refresh();
+      hud.pushToast(`Duo scrim bareng ${mateName}! Chemistry ${res.after}/100${res.crossed ? ' (NAIK LEVEL!)' : ''}`, 'pos');
+    } else if (mode === 'dinner') {
+      if (state.uang < 120000) { audio.play('bad'); hud.pushToast('Saldo kurang buat traktir satu squad GH (Rp 120 rb).', 'neg'); return; }
+      const ch = applyDelta(state, { uang: -120000, mental: 2, form: 1 });
+      recordTransaction(state, `Traktir Makan Squad ${state.team.name}`, -120000);
+      const crossed = addChemAll(state, 8);
+      advanceTime(state, 1);
+      world.setTimeSlot?.(state.timeSlot);
+      saveGame(state);
+      audio.play('win');
+      hud.showChanges(ch);
+      hud.pushFeed([{ user: '@vlog_gh_id', text: `${state.player.ign} traktir makan bareng satu squad ${state.team.name}! Chemistry GH makin nempel!`, mood: 'pos' }]);
+      hud.refresh();
+      hud.pushToast(`Makan bareng satu squad pecah! Chemistry semua rekan +8${crossed ? ` (${crossed} naik level!)` : ''}`, 'pos');
+    } else {
+      if (state.energi < 5) { audio.play('bad'); hud.pushToast('Energi tipis buat bikin konten GH!', 'neg'); return; }
+      const ch = applyDelta(state, { energi: -5, popularitas: 2, mental: 1 });
+      const res = addChem(state, mateName, 6);
+      advanceTime(state, 1);
+      world.setTimeSlot?.(state.timeSlot);
+      saveGame(state);
+      audio.play('good');
+      hud.showChanges(ch);
+      hud.pushFeed([{ user: '@tiktok_mlbb_clips', text: `Konten GH ${state.player.ign} bareng ${mateName} lucu parah, aura satu tim keliatan kompak!`, mood: 'pos' }]);
+      hud.refresh();
+      hud.pushToast(`Konten GH bareng ${mateName} naik! Chemistry ${res.after}/100, Pop +2.`, 'pos');
+    }
+  },
   onLegend: passiveId => {
     if (!state) return;
     const cost = passiveId === 'retri_anti_indomaret' ? 25000 : 40000;
@@ -485,17 +547,35 @@ rpgOverlay = createRpgOverlay({
   onRival: mode => {
     if (!state) return;
     const rv = world.getActiveRival?.() || { player: 'Kairi', team: 'ONIC Esports' };
-    advanceTime(state, 1);
-    world.setTimeSlot?.(state.timeSlot);
-    if (mode === 'respect') {
-      const ch = applyDelta(state, { mental: 2, makro: 1 });
+    if (!state.rivalry) state.rivalry = {};
+    if (mode === 'scrim') {
+      if (state.energi < 8) { audio.play('bad'); hud.pushToast('Energi kurang buat scrim persahabatan! Istirahat dulu.', 'neg'); return; }
+      advanceTime(state, 1);
+      world.setTimeSlot?.(state.timeSlot);
+      state.rivalry[rv.team] = Math.max(0, (state.rivalry[rv.team] || 0) - 1);
+      const ch = applyDelta(state, { energi: -8, mekanik: 1, makro: 1, form: 1 });
+      audio.play('good');
       hud.showChanges(ch);
-      hud.pushToast(`Diskusi meta bareng ${rv.player} (${rv.team})!`, 'pos');
+      hud.pushFeed([{ user: '@info_scrim_id', text: `Tercyduk! Tim ${state.player.ign} baru kelar scrim tertutup lawan ${rv.team} (${rv.player}) di XO Hall!`, mood: 'pos' }]);
+      hud.pushToast(`Scrim persahabatan lawan ${rv.team} sukses! +1 MEK, +1 MAK.`, 'pos');
+    } else if (mode === 'respect') {
+      advanceTime(state, 1);
+      world.setTimeSlot?.(state.timeSlot);
+      state.rivalry[rv.team] = Math.max(0, (state.rivalry[rv.team] || 0) - 1);
+      const ch = applyDelta(state, { mental: 2, makro: 1 });
+      audio.play('good');
+      hud.showChanges(ch);
+      hud.pushToast(`Diskusi meta bareng ${rv.player} (${rv.team})! Rivalitas mereda.`, 'pos');
     } else {
+      advanceTime(state, 1);
+      world.setTimeSlot?.(state.timeSlot);
+      state.rivalry[rv.team] = (state.rivalry[rv.team] || 0) + 1;
       const ch = applyDelta(state, { popularitas: 4, form: 1 });
+      audio.play('good');
       hud.showChanges(ch);
       hud.shoutCaster(`PSYWAR BACKSTAGE! ${state.player.ign.toUpperCase()} TANTANG ${rv.player.toUpperCase()}!!`, 'gold');
-      hud.pushFeed([{ user: '@dramasena_mlbb', text: `PANAS! ${state.player.ign} kepergok psywar langsung ke ${rv.player} (${rv.team}) di backstage XO Hall! 🔥`, mood: 'pos' }]);
+      hud.pushFeed([{ user: '@dramasena_mlbb', text: `PANAS! ${state.player.ign} kepergok psywar langsung ke ${rv.player} (${rv.team}) di backstage XO Hall! Rivalitas Lv.${state.rivalry[rv.team]}!`, mood: 'pos' }]);
+      hud.pushToast(`Rivalitas lawan ${rv.team} naik ke Lv.${state.rivalry[rv.team]}! (+Momentum saat ketemu di stage)`, 'pos');
     }
     saveGame(state);
     hud.refresh();

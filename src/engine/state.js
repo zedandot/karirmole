@@ -20,6 +20,8 @@ export function ensureLifeSimState(d) {
   if (!Array.isArray(d.jerseysEarned)) d.jerseysEarned = d.team?.name ? [d.team.name] : [];
   if (typeof d.streamCount !== 'number') d.streamCount = 0;
   if (!d.persona) d.persona = 'netral';
+  if (!d.teamChem || typeof d.teamChem !== 'object') d.teamChem = {};
+  if (!d.rivalry || typeof d.rivalry !== 'object') d.rivalry = {};
   if (!d.phone || typeof d.phone !== 'object') {
     d.phone = {
       chats: initialChats(d),

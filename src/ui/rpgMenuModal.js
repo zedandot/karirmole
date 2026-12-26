@@ -2,6 +2,7 @@ import { DEVICES, ROLES, mplTeamByName } from '../data/db.js';
 import { CG_GALLERY, ESPORTS_GEAR, PASSIVES_META, RELATIONS_META, activeAyangName, relationHearts } from '../data/lifesim.js';
 import { ACCESSORY_ITEMS, BOTTOM_ITEMS, CONSUMABLE_ITEMS, GLASSES_ITEMS, STARTER_OWNED_IDS, TOP_ITEMS, gearModifiers } from '../data/wardrobe.js';
 import { buyConsumable, buyEsportsGear, buyNextDevice, buyWardrobeItem, contractLabel, effectiveStats, equipAvatar, getActiveSlot, rankLabel, rating, rupiah, saveGame, tierLabel } from '../engine/state.js';
+import { avgChem, chemOf, teammatesOf } from '../engine/teamplay.js';
 import { renderPixelFullBodyDataUrl } from '../scene/pixelSprites.js';
 import { renderAvatarControls } from './avatarControls.js';
 import { esc, iconSvg } from './dom.js';
@@ -262,15 +263,48 @@ export function renderRpgMenuModal(container, {
       const ayang = activeAyangName(state);
       const unlockedCgs = state.cgUnlocked || [];
       const passives = state.passives || [];
+      const mates = teammatesOf(state);
+      const squadAvg = Math.round(avgChem(state));
+      const tv = teamVisualFor(state) || { color: '#1e429f', accent: '#f0c438' };
+      const rivalries = Object.entries(state.rivalry || {}).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
       body.innerHTML = `
         <div class="db-card db-card-highlight">
           <div class="db-card-head">STATUS BUFF RELASI & PASIF RAHASIA</div>
           <div class="hero-tag-row">
             <span class="status-tag ${ayang ? 'ok' : ''}">${ayang ? `Buff Dilihat Ayang (${ayang}): +4 MEK +4 MNT` : 'Buff Dilihat Ayang: Belum Aktif (Naikkan Nadia/Rhea ke 50)'}</span>
             <span class="status-tag ${(rel.ibu || 0) >= 60 ? 'ok' : ''}">Restu Ibu: ${(rel.ibu || 0) >= 60 ? 'Aktif (+2 MNT)' : `${rel.ibu || 0}/60`}</span>
-            <span class="status-tag ${(rel.teammate || 0) >= 60 ? 'ok' : ''}">Chemistry Tim: ${(rel.teammate || 0) >= 60 ? 'Aktif (+2 MAK)' : `${rel.teammate || 0}/60`}</span>
+            <span class="status-tag ${(rel.teammate || 0) >= 60 || squadAvg >= 60 ? 'ok' : ''}">Chemistry Tim: ${state.team ? `${squadAvg}/100` : `${rel.teammate || 0}/60`}</span>
             ${passives.map(pid => `<span class="status-tag ok">Pasif: ${esc(PASSIVES_META[pid]?.name || pid)}</span>`).join('')}
           </div>
+        </div>
+
+        ${state.team && mates.length ? `
+        <h3 class="modal-subhead">Chemistry Roster Tim (${esc(state.team.name)} | Rata-rata ${squadAvg}/100)</h3>
+        <div class="db-grid">
+          ${mates.map((m, idx) => {
+            const val = chemOf(state, m.name);
+            const hearts = relationHearts(val);
+            const pSrc = renderPixelPortraitDataUrl(idx % 2 === 0 ? NPC_AVATARS.mate : NPC_AVATARS.mate2, { teamColor: tv.color, teamAccent: tv.accent, mood: val >= 60 ? 'senyum' : 'fokus' });
+            return `
+              <div class="db-card">
+                <div class="phone-chat-head">
+                  <img class="phone-mini-ava" src="${pSrc}" alt="" aria-hidden="true" />
+                  <div>
+                    <strong>${esc(m.name)}</strong>
+                    <small>${esc(ROLES[m.role]?.label || m.role)} | ${val}/100</small>
+                  </div>
+                </div>
+                <div class="rel-hearts" aria-label="${hearts} dari 5 hati">${'♥'.repeat(hearts)}${'♡'.repeat(5 - hearts)}</div>
+                <div class="db-coach">${val >= 65 ? 'Kompak! Bonus momentum saat Huddle & Voice Comms.' : 'Ajak Duo Scrim atau Traktir Makan Squad di GH!'}</div>
+              </div>`;
+          }).join('')}
+        </div>` : ''}
+
+        <h3 class="modal-subhead">Rivalitas Antar Tim (${rivalries.length} Aktif)</h3>
+        <div class="db-card">
+          ${rivalries.length
+            ? `<div class="hero-tag-row">${rivalries.map(([teamName, lvl]) => `<span class="status-tag danger">${esc(teamName)} | Panas Lv.${lvl} (+${Math.min(0.3, lvl * 0.1).toFixed(1)} Momentum)</span>`).join('')}</div>`
+            : '<div class="db-meta">Belum ada rivalitas panas. Panasin psywar saat salaman panggung, wawancara, atau di Backstage XO Hall!</div>'}
         </div>
 
         <h3 class="modal-subhead">Relasi & Affinity Skena</h3>

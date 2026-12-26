@@ -5,6 +5,7 @@ import { Career } from '../src/engine/career.js';
 import { parseCustom } from '../src/engine/events.js';
 import { createRng } from '../src/engine/rng.js';
 import { SAVE_SLOTS, SAVE_VERSION, addRelation, addStars, advanceTime, applyDelta, buyConsumable, buyEsportsGear, buyWardrobeItem, deleteSave, deleteSlot, effectiveStats, equipAvatar, listSlots, loadGame, loadSlot, newGame, rating, replyPhoneChat, saveGame, sendMoneyToParents, sleepAtBase, travelToZone, unlockPassive } from '../src/engine/state.js';
+import { addChem, addChemAll, avgChem, betweenGameChoices, chemOf, coachNameOf, mateReaction, postSeriesHandshake, resolveBetweenGame, rivalBoost, teamHuddle, teammatesOf } from '../src/engine/teamplay.js';
 
 // Mock localStorage in Node
 const store = new Map();
@@ -130,6 +131,41 @@ deleteSave();
 // 3. Offline custom parser check
 const customRes = parseCustom(s1, 'Latihan retri & scrim bareng tim');
 assert.ok(customRes.text && customRes.d);
+
+// 3b. Teamplay & inter-team rivalry unit tests (real 2026/2027 ONIC Esports roster)
+const tpState = newGame({ nama: 'Raka', ign: 'Kairo', umur: 18, kota: 'Bandung', role: 'JG', heroes: ['Ling', 'Fanny', 'Hayabusa'], background: 'warkop' });
+tpState.team = { name: 'ONIC Esports', div: 'MPL', mplId: 'ONIC', parent: null, strength: 88, coachTrust: 50, salary: 15000000, contractSeasons: 2, starter: true, benchWeeks: 0, rivals: ['Kairi'], incumbent: 3, joined: 1 };
+tpState.tier = 'mpl';
+assert.equal(coachNameOf(tpState), 'Coach CW');
+const onicMates = teammatesOf(tpState);
+assert.equal(onicMates.length, 4);
+assert.deepEqual(onicMates.map(m => m.name), ['Lutpi', 'SANZ', 'Kelra', 'Kiboy']);
+const mdlCheck = { ...tpState, tier: 'mdl', team: { ...tpState.team, name: 'ONIC Prime', div: 'MDL', mplId: null, parent: 'ONIC' } };
+assert.equal(coachNameOf(mdlCheck), 'Coach Akademi');
+assert.deepEqual(teammatesOf(mdlCheck).map(m => m.name), ['Rekan EXP', 'Rekan Mid', 'Rekan Gold', 'Rekan Roam']);
+const chemRes = addChem(tpState, 'SANZ', 25);
+assert.equal(chemRes.after, 65);
+assert.equal(chemRes.crossed, true, 'SANZ crossed 60 chemistry threshold');
+addChemAll(tpState, 10);
+assert.ok(avgChem(tpState) > 50);
+
+const tpRng = createRng(tpState);
+const tpIo = {
+  changes: () => {},
+  refresh: () => {},
+  feed: () => {},
+  present: async o => ({ index: o.tag === 'SALAMAN LAWAN' ? 1 : 0 }),
+};
+const huddleBoost = await teamHuddle(tpIo, tpState, tpRng, onicMates, { opp: 'RRQ Hoshi', stage: 'Regular Season' });
+assert.ok(typeof huddleBoost === 'number' && huddleBoost > 0, 'teamHuddle returns positive boost');
+const bgInfo = betweenGameChoices(1, false, onicMates, tpRng);
+assert.equal(bgInfo.list.length, 3);
+const bgRes = resolveBetweenGame(tpIo, tpState, tpRng, 0, bgInfo);
+assert.ok(bgRes.boost > 0 && bgRes.note.length > 5);
+assert.ok(mateReaction(onicMates, tpRng, true, true).length > 5);
+await postSeriesHandshake(tpIo, tpState, tpRng, { opp: 'RRQ Hoshi' }, true, 'Demonkite', onicMates);
+assert.equal(tpState.rivalry['RRQ Hoshi'], 1, 'psywar handshake persisted rivalry Lv.1');
+assert.ok(rivalBoost(tpState, 'RRQ Hoshi') > 0, 'rivalBoost activates for heated rival');
 
 // 4. Multi-week full career simulation (Publik -> Tarkam -> MDL -> MPL -> Intl)
 const simState = newGame({ nama: 'Bima Saputra', ign: 'Vexx', umur: 17, kota: 'Jakarta', role: 'MID', heroes: ['Valentina', 'Kagura', 'Pharsa'], background: 'streamer' });

@@ -208,10 +208,10 @@ try {
   // Walk up to Meja Live & Push Rank in Kosan, press E, launch Live Streaming Malam mini-game!
   await page.keyboard.down('KeyW');
   await page.keyboard.down('ShiftLeft');
-  await page.waitForTimeout(850);
+  await page.waitForFunction(() => !!window.world.getNearbyInteractable?.(), null, { timeout: 5000 }).catch(() => {});
   await page.keyboard.up('KeyW');
   await page.keyboard.up('ShiftLeft');
-  await waitFrames(3);
+  await waitFrames(2);
   await page.keyboard.press('KeyE');
   await page.waitForSelector('#rpg-dialog:not(.hidden)', { timeout: 3000 });
   const streamBtn = page.locator('#rpg-dialog [data-life-act="stream_solo"]');
@@ -291,6 +291,35 @@ try {
     await page.waitForSelector('#minigame-overlay', { state: 'hidden', timeout: 5000 });
     checks.push('Land of Dawn 3-beat Mechanic Combo minigame -> passed cleanly');
   }
+
+  // 6b. GH Teamplay & Relasi Roster Chemistry + Rivalry visual verification
+  await page.evaluate(() => {
+    const s = window.__state?.();
+    if (!s) return;
+    s.tier = 'mpl';
+    s.team = { name: 'ONIC Esports', div: 'MPL', mplId: 'ONIC', parent: null, strength: 88, coachTrust: 65, salary: 18000000, contractSeasons: 2, starter: true, benchWeeks: 0, rivals: ['Kairi'], incumbent: 3, joined: 1 };
+    s.teamChem = { Lutpi: 72, SANZ: 64, Kelra: 55, Kiboy: 60 };
+    s.rivalry = { 'RRQ Hoshi': 2, 'Bigetron by Vitality': 1 };
+    window.world.setScene('gh', {
+      teamName: 'ONIC Esports', short: 'ONIC', color: '#f5b800', accent: '#ffe169',
+      coachName: 'Coach CW', mateName: 'Lutpi',
+      mates: [{ role: 'EXP', name: 'Lutpi' }, { role: 'MID', name: 'SANZ' }, { role: 'GOLD', name: 'Kelra' }, { role: 'ROAM', name: 'Kiboy' }],
+    });
+    window.world.setExploreMode?.(true);
+  });
+  await page.waitForTimeout(500);
+  await waitFrames(3);
+  const ghNpcs = await page.evaluate(() => window.world.getNpcs().map(n => n.name));
+  await page.screenshot({ path: path.join(OUT, '08b-gh-roster-npcs.png') });
+  await page.click('#btn-wardrobe');
+  await page.waitForSelector('#modal-backdrop:not(.hidden)');
+  await page.click('[data-menu-tab="relasi"]');
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(OUT, '08c-relasi-roster-rivalry.png') });
+  const relText = await page.locator('#cozy-body').innerText();
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#modal-backdrop', { state: 'hidden' });
+  checks.push(`GH Teamplay -> NPCs=[${ghNpcs.join(', ')}], Relasi has Roster Chem=${relText.includes('Lutpi') && relText.includes('SANZ')} & Rivalry=${relText.includes('RRQ Hoshi')}`);
 
   // 7. Multi-breakpoint check (1440, 1024, 1015x960 QA, 844x390 Mobile Landscape, 768, 375, 320)
   const bpResults = [];

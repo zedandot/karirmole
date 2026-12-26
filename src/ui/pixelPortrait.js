@@ -394,6 +394,7 @@ export const NPC_AVATARS = {
   riko: { skin: 'kuning', face: 'fokus', hair: 'undercut', hairColor: 'hitam', top: 'varsity_gang', topColor: 'marun', glasses: 'none', accessory: 'topi' },
   coach: { skin: 'sawo', face: 'serius', hair: 'undercut', hairColor: 'hitam', top: 'jaket_esport', topColor: 'karbon', glasses: 'kotak', accessory: 'none' },
   mate: { skin: 'kuning', face: 'fokus', hair: 'comma', hairColor: 'coklat', top: 'jersey_pro', topColor: 'navy', glasses: 'none', accessory: 'headset_leher' },
+  mate2: { skin: 'sawo', face: 'senyum', hair: 'mullet', hairColor: 'hitam', top: 'jersey_pro', topColor: 'navy', glasses: 'gaming', accessory: 'none' },
   caster: { skin: 'cerah', face: 'senyum', hair: 'comma', hairColor: 'hitam', top: 'jaket_esport', topColor: 'navy', glasses: 'none', accessory: 'none' },
   scout: { skin: 'sawo', face: 'serius', hair: 'cepak', hairColor: 'hitam', top: 'jaket_esport', topColor: 'karbon', glasses: 'bulat', accessory: 'none' },
   ibu: { skin: 'sawo', face: 'senyum', hair: 'gondrong', hairColor: 'coklat', top: 'kaos_warkop', topColor: 'hijau', glasses: 'bulat', accessory: 'none' },
@@ -427,7 +428,6 @@ export function resolveDialoguePortrait({ speaker = '', tag = '', title = '', st
 
   // Direct in-world NPC dialogue (#rpg-dialog)
   if (npcId && NPC_AVATARS[npcId]) {
-    const pro = npcId === 'coach' || npcId === 'mate';
     return {
       name: npcName || sp || 'NPC',
       src: renderPixelPortraitDataUrl(NPC_AVATARS[npcId], {
@@ -436,7 +436,7 @@ export function resolveDialoguePortrait({ speaker = '', tag = '', title = '', st
         proHeadset: npcId === 'coach',
       }),
       isPlayer: false,
-      pitch: npcId === 'maman' ? 0.85 : npcId === 'coach' ? 0.82 : 1.05,
+      pitch: npcId === 'maman' ? 0.85 : npcId === 'coach' ? 0.82 : npcId === 'mate2' ? 1.08 : 1.05,
     };
   }
 

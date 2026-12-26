@@ -1,6 +1,7 @@
 import { mplTeamByName, ROLES } from '../data/db.js';
 import { activeAyangName } from '../data/lifesim.js';
 import { clamp, effectiveStats, log, rating } from './state.js';
+import { betweenGameChoices, mateReaction, postSeriesHandshake, resolveBetweenGame, rivalBoost, teamHuddle, teammatesOf } from './teamplay.js';
 
 const sigmoid = x => 1 / (1 + Math.exp(-x));
 
@@ -136,6 +137,8 @@ export async function runSeries(io, s, rng, o) {
   if (ayang && o.starter) buffs.push(`Buff "Dilihat Ayang": **${ayang}** duduk di barisan penonton depan! (+4 Mekanik, +4 Mental)`);
   if (s.passives?.includes('retri_anti_indomaret') && o.starter) buffs.push('Pasif Aktif: **Retri Anti-Indomaret** (zona emas Lord lebih lebar!)');
   if ((s.sleepDebt || 0) > 0 && o.starter) buffs.push('Peringatan Begadang: mata ngantuk, akurasi sedikit turun. Jangan lupa tidur di Kosan!');
+  const rv = rivalBoost(s, o.opp);
+  if (rv > 0 && o.starter) buffs.push(`Rivalitas panas lawan **${o.opp}**: lu tambah fokus (+${Math.round(rv * 100)}% momentum).`);
   const intro = [
     `**${o.tourney}**: ${o.stage}`,
     `**${o.ourName}** vs **${o.opp}** | Best of ${o.bestOf}`,
@@ -144,6 +147,15 @@ export async function runSeries(io, s, rng, o) {
     ...buffs,
   ].join('\n');
   await io.present({ tag: 'MATCH', title: `${o.ourName} vs ${o.opp}`, text: intro, choices: [{ label: o.starter ? 'Masuk booth 🎧' : 'Nonton dari bench 🪑' }] });
+
+  // Team interaction: only for pro team matches (not tarkam/trial), skipped in quick mode.
+  const proTeam = !!(s.team && o.ourName === s.team.name && o.starter);
+  const mates = proTeam ? teammatesOf(s) : [];
+  const teamLive = proTeam && mates.length > 0 && !quickAll;
+  let seriesBoost = rv;
+  let nextBoost = 0;
+  let nextNote = '';
+  if (teamLive) seriesBoost += await teamHuddle(io, s, rng, mates, o);
 
   while (W < need && L < need) {
     gameNo++;
@@ -206,6 +218,12 @@ export async function runSeries(io, s, rng, o) {
       heroBonus = meta.includes(hero) ? 0.8 : 0.4;
     }
     m += heroBonus;
+    if (teamLive || rv > 0) {
+      m += seriesBoost + nextBoost;
+      if (nextNote) lines.push(nextNote);
+      nextBoost = 0;
+      nextNote = '';
+    }
 
     // ---------- EARLY / MID / LATE ----------
     let didTasTasThisGame = false;
@@ -309,16 +327,26 @@ export async function runSeries(io, s, rng, o) {
     if (mvp) mvps++;
     io.world.mapMoment(won ? 'win' : 'lose');
     if (won) { io.audio.play('win'); io.world.shake(0.4); } else io.audio.play('lose');
-    await io.present({
+    if (teamLive) lines.push(mateReaction(mates, rng, won, mvp));
+    const seriesOver = W >= need || L >= need;
+    let btw = null;
+    if (teamLive && !seriesOver) btw = betweenGameChoices(gameNo, won, mates, rng);
+    const resp = await io.present({
       tag: `GAME ${gameNo}`,
       title: `${won ? 'VICTORY' : 'DEFEAT'} (Skor ${W}-${L})`,
       text: `${lines.join('\n')}\n\n**${hero}** | KDA ${kda(role, gr, won, rng)} | Rating **${gr}**${mvp ? ' | ⭐ **MVP**' : ''}`,
-      choices: [{ label: W >= need || L >= need ? 'Akhiri seri' : `Lanjut Game ${gameNo + 1}` }],
+      choices: btw ? btw.list : [{ label: seriesOver ? 'Akhiri seri' : `Lanjut Game ${gameNo + 1}` }],
     });
+    if (btw) {
+      const res = resolveBetweenGame(io, s, rng, resp.index ?? 0, btw);
+      nextBoost = res.boost;
+      nextNote = res.note;
+    }
   }
   const won = W > L;
   const avg = ratings.length ? ratings.reduce((a, b) => a + b, 0) / ratings.length : 0;
   if (o.venue) { toVenue({ final: true }); if (won) io.world.confetti(); }
+  if (teamLive) await postSeriesHandshake(io, s, rng, o, won, cp, mates);
   return { won, score: [W, L], ratings, avg, mvps, played: o.starter, tasTasWin, tasTasKarma };
 }
 

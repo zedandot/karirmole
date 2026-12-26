@@ -651,9 +651,18 @@ export function buildGH(assets) {
   npcMate.root.rotation.y = -0.6;
   scene.add(npcMate.root);
 
+  const npcMate2 = createPixelAvatar(
+    { skin: 'sawo', face: 'senyum', hair: 'mullet', hairColor: 'hitam', top: 'jersey_pro', bottom: 'track_pro', glasses: 'gaming', accessory: 'none', jerseyNo: 7 },
+    { name: 'npc-mate2', ign: 'DUO', initialDir: 'left' },
+  );
+  npcMate2.root.position.set(2.55, 0, 1.15);
+  npcMate2.root.rotation.y = -Math.PI * 0.4;
+  scene.add(npcMate2.root);
+
   const npcs = [
     { id: 'coach', name: 'Coach Tim', role: 'Head Coach', avatar: npcCoach, pos: V(-5.35, 1.85, 1.55), barks: ['Sini ke whiteboard, kita bedah draft!', 'Disiplin rotasi itu kunci menang playoff.', 'Review VOD dulu biar makro naik!'] },
     { id: 'mate', name: 'Rekan Tim', role: 'Roster Utama', avatar: npcMate, pos: V(3.45, 1.85, -0.7), barks: ['Scrim 3 game lagi, tangan udah panas?', 'Hero meta patch ini wajib lu lab!', 'Ayo duduk meja scrim, musuh udah di lobby!'] },
+    { id: 'mate2', name: 'Rekan Squad', role: 'Roster Utama', avatar: npcMate2, pos: V(2.55, 1.85, 1.15), barks: ['Abis scrim laper nih, makan bareng squad yuk!', 'Chemistry kita makin nempel, gas duo ranked!', 'Bikin konten GH bentar yuk biar fans rame!'] },
   ];
 
   const moveRing = makeMoveRing();
@@ -671,8 +680,9 @@ export function buildGH(assets) {
 
   const interactables = [
     { id: 'scrim_desk', kind: 'agenda', label: 'Meja Scrim Tim', action: 'Scrim, Lab Hero & Solo Rank', match: /Scrim|Lab hero|Solo rank/, pos: V(0.0, 1.4, -1.4), focus: V(0, 1.4, -3.2), radius: 2.4 },
-    { id: 'coach_board', kind: 'npc', npcId: 'coach', label: 'Coach & Papan Draft', action: 'Review VOD Bareng Coach', match: /Review VOD/, pos: V(-5.35, 1.45, 1.55), focus: V(-6.2, 1.8, 1.7), radius: 2.35 },
-    { id: 'mate_scrim', kind: 'hangout', npcId: 'mate', relId: 'teammate', label: 'Rekan Setim (Chemistry)', action: 'Makan Bareng, Mabar & Konten', match: /Streaming|konten/, pos: V(3.45, 1.4, -0.7), focus: V(3.2, 1.4, -1.6), radius: 2.3 },
+    { id: 'coach_board', kind: 'coach_talk', npcId: 'coach', label: 'Coach & Papan Draft', action: 'Diskusi Draft, Evaluasi & Review VOD', match: /Review VOD/, pos: V(-5.35, 1.45, 1.55), focus: V(-6.2, 1.8, 1.7), radius: 2.35 },
+    { id: 'mate_scrim', kind: 'team_hangout', npcId: 'mate', mateIndex: 0, label: 'Rekan Setim (Meja Scrim)', action: 'Duo Scrim, Traktir Squad & Konten', match: /Streaming|konten/, pos: V(3.45, 1.4, -0.7), focus: V(3.2, 1.4, -1.6), radius: 2.3 },
+    { id: 'mate_lounge', kind: 'team_hangout', npcId: 'mate2', mateIndex: 1, label: 'Ruang Santai & Makan Tim', action: 'Makan Bareng Squad & Duo Latihan', pos: V(2.55, 1.4, 1.15), focus: V(2.3, 1.35, 1.65), radius: 2.25 },
     { id: 'gh_locker', kind: 'wardrobe', label: 'Lemari Jersey & Distro', action: 'Ganti Gaya, Jersey & Belanja', pos: V(5.1, 1.35, -1.55), focus: V(5.65, 1.2, -2.05), radius: 2.3 },
     { id: 'gh_bunk', kind: 'sleep', label: 'Kasur GH (Istirahat)', action: 'Tidur Pulihkan Energi & Hapus Ngantuk', match: /Istirahat/, pos: V(-4.3, 1.35, 3.65), focus: V(-5.4, 1.4, 4.0), radius: 2.25 },
     { id: 'gh_ojol', kind: 'ojol', label: 'Pintu GH (Ojol GoMole)', action: 'Pergi ke Mall / XO Hall / Warkop / Kosan', pos: V(0.2, 1.35, 4.1), focus: V(0.2, 1.3, 4.4), radius: 2.2 },
@@ -704,6 +714,7 @@ export function buildGH(assets) {
       dust.update(dt);
       npcCoach.animate(dt, t, 'idle', 0, camera);
       npcMate.animate(dt, t, 'idle', 0, camera);
+      npcMate2.animate(dt, t, 'idle', 0, camera);
       ghPlayers.forEach(p => { p.userData.pixelAvatar?.animate(dt, t, 'sit', 0, camera); });
       screens.forEach((s, i) => { s.material.emissiveIntensity = 1.08 + Math.sin(t * 4 + i) * 0.12; });
       led.emissiveIntensity = 2.4 + Math.sin(t * 1.5) * 0.5;
@@ -714,10 +725,34 @@ export function buildGH(assets) {
       deskGlow.color.setHex(c);
       chairBacks.forEach(b => { b.material = mat(hexToNum(o.color || '#2a6df4'), { r: 0.45 }); });
       if (o.coachName) npcs[0].name = o.coachName;
-      if (o.mateName) npcs[1].name = o.mateName;
+      const m0 = o.mates?.[0];
+      const m1 = o.mates?.[1];
+      if (m0) {
+        npcs[1].name = m0.name;
+        npcs[1].role = `Roster ${m0.role}`;
+        npcs[1].barks = [
+          `Gue ${m0.name}, siap cover ${m0.role} di scrim nanti!`,
+          'Rotasi Turtle menit 2 kita rapihin yuk!',
+          'Chemistry satu squad udah makin solid nih!',
+        ];
+        interactables[2].label = `${m0.name} (${m0.role})`;
+      } else if (o.mateName) {
+        npcs[1].name = o.mateName;
+      }
+      if (m1) {
+        npcs[2].name = m1.name;
+        npcs[2].role = `Roster ${m1.role}`;
+        npcs[2].barks = [
+          `Bro, traktir makan bareng satu squad GH yuk!`,
+          `Gue ${m1.name} (${m1.role}), gas duo ranked bentar?`,
+          'Bikin vlog GH bareng yuk biar fans makin rame!',
+        ];
+        interactables[3].label = `${m1.name} (${m1.role})`;
+      }
       if (o.color || o.short) {
         const ti = { color: o.color || '#1b3f8f', accent: o.accent || '#f0c438', short: o.short || 'PRO' };
-        npcMate.applyConfig(npcMate.getConfig(), ti, o.mateName || 'PRO', false);
+        npcMate.applyConfig(npcMate.getConfig(), ti, m0?.name || o.mateName || 'PRO', false);
+        npcMate2.applyConfig(npcMate2.getConfig(), ti, m1?.name || 'DUO', false);
       }
       redraw(posterTex, (g, w, h) => {
         g.fillStyle = o.color || '#13224a'; g.fillRect(0, 0, w, h);

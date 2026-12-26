@@ -858,6 +858,10 @@ input[type="checkbox"] {
   border-color: var(--signal-ok);
   color: var(--signal-ok);
 }
+.status-tag.danger {
+  border-color: var(--signal-bad);
+  color: var(--signal-bad);
+}
 
 .role-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--sp-2); }
 .role-opt {
@@ -2370,6 +2374,7 @@ input[type="checkbox"] {
 .hero-tag-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .db-card .status-tag { background: #e6d7b0; border-color: #7c5c2e; color: #21170e; }
 .db-card .status-tag.ok { background: #dff4e4; border-color: #1d7a42; color: #14572e; }
+.db-card .status-tag.danger { background: #fce2e2; border-color: #b82d2d; color: #8c1a1a; }
 
 .table-wrap { width: 100%; overflow-x: auto; background: #f5edd4; border: 2px solid #422e19; box-shadow: 0 3px 0 #7a5824; }
 .table { width: 100%; border-collapse: collapse; font-size: 0.9rem; font-variant-numeric: tabular-nums; color: #21170e; }
